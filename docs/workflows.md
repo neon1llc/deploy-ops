@@ -80,6 +80,12 @@ deploy-ops recover RELEASE_ID --note "Inspected the target. Recorded the provide
 Do not reuse that sentence as evidence without actually inspecting the target. Start a fresh release after
 reconciliation. The tool never guesses that a failed command had no effects.
 
+The console's release inspector shows command outcomes in execution order. The same records are
+available through `deploy-ops events RELEASE_ID`: tool, component, local exit code when known, and
+elapsed milliseconds. An interrupted command has no confirmed exit code at the interruption point;
+inspect its target before retrying. A `not-started` result means the local process could not launch.
+Older records show duration unavailable. These process results do not establish provider health or rollback.
+
 For Container Apps, `deploy-ops provider inspect RELEASE_ID COMPONENT` reads the exact app and
 revision recorded before its update. It checks the immutable image, container, template hash, health
 and Single-mode activation without replaying the update. A missing or unreadable revision remains
