@@ -79,6 +79,8 @@ deploy-ops recover RELEASE_ID --note "Inspected the target. Recorded the provide
 
 Do not reuse that sentence as evidence without actually inspecting the target. Start a fresh release after
 reconciliation. The tool never guesses that a failed command had no effects.
+If controller inspection already resolved the request as failed while delivery still shows waiting,
+cancel the release to close that tracking record. Cancellation preserves the controller's final decision.
 
 The console's release inspector shows command outcomes in execution order. The same records are
 available through `deploy-ops events RELEASE_ID`: tool, component, local exit code when known, and
