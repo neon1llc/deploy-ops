@@ -8,7 +8,7 @@ in this build environment. Mocked provider commands are not cloud integration ev
 | Separate infrastructure and app repositories | Frozen inputs, DAG order, public output references | Live local path and committed-source tests |
 | Independent app deployment | Reuses successful infrastructure outputs | Live local and ECS paths; cross-worker receipts use fixtures |
 | Environments and overrides | Provider, production flag, variables, component target options | Schema and engine checks |
-| Local deployment | Directory infrastructure and versioned static artifact deployment | Live filesystem and HTTP checks |
+| Local deployment | Directory infrastructure and versioned static artifact deployment; fixed revision and active-target loopback serving | Live filesystem/HTTP checks; target routing is not full blue-green |
 | Build and test | Trusted local argv checks/build hooks | Live Python example, no shell interpolation |
 | Static artifact observations | Explicit retained artifact inventory with Syft and independent optional Trivy scan; shared CLI/API/UI, offline report inspection | Native local Syft; offline Trivy unavailable with empty advisory cache. No signature verification, OCI subject or release-policy enforcement |
 | OCI build/publish | Docker Buildx metadata produces immutable image reference | Command-contract checks; registry build/publish not exercised |

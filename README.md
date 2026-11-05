@@ -1,6 +1,6 @@
 # DeployOps
 
-**v0.22.0 preview · by neon1 LLC**
+**v0.23.0 preview · by neon1 LLC**
 
 Deploy infrastructure and applications from separate repositories. Choose an environment,
 review exact changes, and track the result through one CLI, local browser console, and audit history.
@@ -33,6 +33,7 @@ The demo builds, deploys, promotes, and HTTP-checks a real local application. It
 | [Roadmap](docs/roadmap.md) | Small, complete next increments |
 | [Verification](docs/verification.md) | What actually ran |
 | [Static previews](docs/previews.md) | Isolated owner/expiry and reviewed retained-data cleanup |
+| [Local serving](docs/local-serving.md) | Compare a fixed static revision with one URL following its active target |
 | [Local incidents](docs/incidents.md) | Track response and escalation separately from notification delivery |
 | [Paging](docs/paging.md) | Configure destinations, preview routing and track each remote action |
 | [Support matrix](docs/support-matrix.md) | Checked OS, runtime and provider boundaries |
