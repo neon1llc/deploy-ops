@@ -80,7 +80,25 @@ Create a Slack app using [manifest.yaml](../integrations/slack/manifest.yaml), w
 
 Set `DEPLOY_OPS_SLACK_SIGNING_SECRET` and `DEPLOY_OPS_SLACK_BOT_TOKEN` in the controller's secret store or process environment. Set the workspace ID, app ID, channel ID, and allowed Slack user IDs in the administrator-owned configuration. Map each approver to their numeric GitHub user ID.
 
-A pending request produces an approval card. Buttons authorize the exact request digest. Requests are checked for a valid Slack signature, recent timestamp, the expected app and workspace, and an allowed member.
+A pending request produces a plain-text review card. It includes every normalized change with its
+resource type and action, every finding, the manual-review flag, source claims, public artifact/tool/policy
+bindings and the decision reason. Native plan and artifact bytes are referenced rather than embedded.
+Long reviews use bounded pages with visible section/page extents and the exact request ID/digest on each
+page. **Continue review** and **Previous review page** only read state. Changed request/review content or
+an unavailable page requires showing the request again. There is no new cursor store or deployment action.
+
+New cards offer **Approve this plan** only at the end of the normalized review and withhold it for an
+existing execution-compatibility blocker. **Reject** remains available on every pending page. Reaching a
+page does not prove a person read it. Existing signed decision buttons and operator CLI decisions retain
+their exact-digest authorization contract, with no server-side reading/progress requirement. Approval
+still holds until a separate authorized claim/execution. It never starts deployment from chat.
+
+Buttons authorize the exact request digest. Both review continuation and decisions require a valid Slack
+signature, recent timestamp, the expected app/workspace and an allowed member. The renderer stays within
+Slack's [section limit](https://docs.slack.dev/reference/block-kit/blocks/section-block/),
+[message block limit](https://docs.slack.dev/reference/block-kit/blocks/) and
+[button limits](https://docs.slack.dev/reference/block-kit/block-elements/button-element/).
+Repository labels remain plain text. No mentions, links or commands are interpreted from their content.
 
 ```text
 /deploy-ops pending
