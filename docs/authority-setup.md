@@ -19,7 +19,7 @@ Start with a disposable development account or project. Keep your human administ
 
 ## 1. Run the local demo
 
-Follow the installation commands in the [README](../README.md). `deploy-ops gate demo` needs no configuration or credentials. `deploy-ops gate --help` lists the real command interface.
+Follow the installation commands in the [README](../README.md). `deploy-ops gate demo` needs no configuration or credentials. `deploy-ops gate --help` lists the real command interface. The explicit controller URL precedes the command, for example `deploy-ops gate --url http://127.0.0.1:8787 list`. It overrides `DEPLOY_OPS_URL`. HTTPS is required outside loopback, and operator commands still require the existing operator token.
 
 The demonstration calls the controller's domain layer directly with synthetic identity records. There is no unauthenticated demo mode in the HTTP service.
 
@@ -82,7 +82,10 @@ Set `DEPLOY_OPS_SLACK_SIGNING_SECRET` and `DEPLOY_OPS_SLACK_BOT_TOKEN` in the co
 
 A pending request produces a plain-text review card. It includes every normalized change with its
 resource type and action, every finding, the manual-review flag, source claims, public artifact/tool/policy
-bindings and the decision reason. Native plan and artifact bytes are referenced rather than embedded.
+bindings and the decision reason. Registered isolated-IaC planning requests also show their complete
+existing public packet: generated module and lock/tool/provider digests. Private broker/credential
+references are outside that public contract. Saved native plan and artifact bytes are referenced rather
+than embedded.
 Long reviews use bounded pages with visible section/page extents and the exact request ID/digest on each
 page. **Continue review** and **Previous review page** only read state. Changed request/review content or
 an unavailable page requires showing the request again. There is no new cursor store or deployment action.
