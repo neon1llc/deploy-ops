@@ -139,6 +139,22 @@ The JSON result contains the updated `toml`, a unified `diff`, validated fields 
 Review and save the desired draft through the console or your normal editor. Configuration output can
 contain repository paths and options; do not publish it without checking its contents.
 
+For directory/static components, **Local component settings** distinguishes component options from
+environment overrides. **Use adapter default** removes one optional component option; required settings
+such as the directory resource name cannot be removed. **Use inherited** removes one environment override.
+An explicit override remains pinned even when it equals the inherited value, and survives later component
+changes. Activation choices use a native dropdown. Both reset actions update only the draft, preserving
+other fields and comments until you explicitly save.
+
+The CLI uses these same scopes and returns a separate reviewable draft:
+
+```bash
+deploy-ops --project deploy-ops.toml config reset --name web --scope base \
+  --field activation --draft-out defaults-draft.toml
+deploy-ops --project deploy-ops.toml config reset --name web --scope environment \
+  --environment staging --field activation --draft-out inherited-draft.toml
+```
+
 Paging destinations and routing use a separate versioned configuration so edits do not invalidate
 deployment approvals. Use the guided console or `deploy-ops paging` commands; see [paging](paging.md).
 
