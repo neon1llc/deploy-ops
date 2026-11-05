@@ -271,3 +271,24 @@ For isolated previews, expiry or actual retirement refuses new content with HTTP
 approving cleanup alone preserves reads. A response already accepted may finish. Stopping a session leaves
 all deployment and cleanup records/files unchanged. Source, CLI/HTTP and DOM checks do not establish
 foreground-browser or production-hosting qualification.
+
+Native infrastructure forms also show each field's source. **Pin … for environment** explicitly authors
+its current value, including an equal inherited value. **Use inherited …** removes only that field's
+environment override. Unapplied sibling field edits remain in the form. The CLI uses the selected native
+form name, for example `foundation/staging`, with the same environment edit/reset operations:
+
+```bash
+deploy-ops config edit --file draft.toml --draft-out draft.toml --name foundation/staging --scope environment --values '{"region":"us-east-1"}'
+deploy-ops config reset --file draft.toml --draft-out draft.toml --name foundation/staging --scope environment --field region
+```
+
+Loading forms from revised TOML refreshes untouched local fields. If both the TOML and a retained field
+edit changed the same value, the local panel shows both versions and requires **Keep my …** or
+**Use current …** before applying. Ordered build arguments remain ordered. Field drafts stay in the tab's
+memory; reloading or locking the tab clears them.
+
+Validate reports the saved and proposed contract digests and explains the effect of Save on promotion,
+rollback, dependency output reuse, provider inspection and preview retirement. Comments alone do not
+change the contract. Exact historical gates remain in force. Save retains one previous workspace copy
+in local state; preserve that exact TOML separately before another Save replaces it. Returning to an old
+contract uses the normal validate, review and hash-guarded Save flow, without altering approvals.
