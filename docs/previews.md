@@ -92,6 +92,11 @@ Source/build code is trusted local code; these ownership checks do not turn it i
 
 ## Recover interrupted cleanup
 
+In the console, first record a descriptive inspection note, then choose whether the namespace/files
+remain or the entire owned namespace is absent. These are native selection choices, separate from the
+note's ten-character minimum. Cancel at either dialog submits no reconciliation. Choosing absence never
+bypasses the backend's ownership, retained-data or actual-absence checks and does not execute deletion.
+
 A stale plan, interruption or uncertain controller completion remains visible. Stop the actual worker and
 inspect the exact namespace before recording a note:
 
