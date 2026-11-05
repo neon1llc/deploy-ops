@@ -1,6 +1,6 @@
 # DeployOps
 
-**v0.20.0 preview · by neon1 LLC**
+**v0.21.0 preview · by neon1 LLC**
 
 Deploy infrastructure and applications from separate repositories. Choose an environment,
 review exact changes, and track the result through one CLI, local browser console, and audit history.
@@ -24,6 +24,7 @@ The demo builds, deploys, promotes, and HTTP-checks a real local application. It
 | [Infrastructure receipts](docs/infrastructure-receipts.md) | Reuse typed infrastructure outputs across isolated app workers |
 | [Isolated GCP](docs/isolated-gcp.md) | Review and run a fixed Cloud Run recipe in a dedicated VM |
 | [Native infrastructure](docs/native-infrastructure.md) | Review CloudFormation/CDK changes and frozen ARM/Bicep templates |
+| [Cloud Run delivery](docs/cloud-run.md) | Inspect and recover the separate candidate and traffic operation boundaries |
 | [Capabilities](docs/capabilities.md) | Implemented paths and remaining work |
 | [Architecture](docs/architecture.md) | Components, trust boundaries, and diagrams |
 | [Configuration](docs/configuration.md) | Repositories, environments, adapters, and outputs |

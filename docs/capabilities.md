@@ -18,7 +18,7 @@ in this build environment. Mocked provider commands are not cloud integration ev
 | ARM/Bicep | Frozen JSON and public parameters, manual what-if review, fresh prediction before incremental deployment, named-operation readback | Live Bicep creation and ARM tag update; native resource destruction unsupported, operator cleanup confirmed after a provider delay |
 | AWS ECS app | Existing service, frozen task definition, exact image, durable mutation/readback, waiter and revision check | Live infrastructure-to-app and second app-only update; container health, image and startup log verified |
 | Azure Container Apps | Single-mode, one named container, exact revision health and mutation journal | Live image update and logs; recovery journal checked with fixtures and retained native responses |
-| GCP Cloud Run | Existing single-traffic service, new revision, explicit 100% traffic switch | Mocked commands, no live GCP |
+| GCP Cloud Run | Existing single-container/untagged route, conditional candidate and traffic updates, durable native operations and actual revision-image readback | Native API fixtures; live workload qualification remains separate. See [Cloud Run](cloud-run.md) |
 | Kubernetes app | Existing Deployment, JSON patch precondition, rollout and image checks | Real disposable kind cluster: rollout, app-only, promotion, rollback and stale-target refusal |
 | Promotion and rollback | Reuse previously built static artifact or immutable image | Real static and local Kubernetes paths; cloud runtime paths remain unqualified |
 | Generic tool integration | Trusted local prepare/apply/verify argv contract, always manual | Implemented, not a native tool semantic guarantee |
