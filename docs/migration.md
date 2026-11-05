@@ -240,3 +240,11 @@ without loading the inspected location's workspace. Unsupported marker versions 
 The private backup extent adds the allowlisted marker filename. Unregistered partial source folders
 remain explicitly omitted. Use the matching current runtime to inspect/restore that extent: an older
 backup reader can refuse the newly supported filename. Restoration stays read-only.
+
+## Waiting transition identity
+
+New waiting nodes retain the exact `waiting_request` ID/digest in the same transaction as their
+first `release.waiting` event and outboxes. Existing history and delivery IDs stay unchanged. An
+older waiting node without this binding records one current decision-needed transition on its next
+advance, then unchanged observations stay quiet. Stop old writers before upgrading; older writers
+do not enforce this deduplication. This adds no reminder scheduler or authority.
