@@ -108,6 +108,20 @@ attempt. The native last-read/write interval is not atomic, and an external conc
 race the update. Recovery and no-op behavior have local command-fixture coverage; they are not yet
 qualified by a live recovery exercise.
 
+## Inspect command output failures
+
+Local delivery commands share a 10 MB raw-byte budget across stdout and private diagnostics. The runner
+checks actual private-file extents while a child runs and again after it exits. An exit code of zero
+can still have an unusable result when that combined output exceeds the policy. Inspect the recorded
+command outcome and target before retrying: the command may already have changed files or a provider.
+No automatic replay or rollback follows an output-policy failure.
+
+CLI status/events and console release details retain the failure and observed exit code separately.
+Private diagnostics stay out of ordinary events. Successful captured machine output keeps its existing
+replacement decoding, while raw bytes determine the budget. Displayed stdout is redacted before its
+bounded tail is selected. This observation limit does not reserve disk capacity or prevent every
+between-check output burst.
+
 ## Notify and page
 
 Events are saved before notification delivery. Send the outbox from a trusted scheduled worker or after a run:
