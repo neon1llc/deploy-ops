@@ -248,3 +248,12 @@ first `release.waiting` event and outboxes. Existing history and delivery IDs st
 older waiting node without this binding records one current decision-needed transition on its next
 advance, then unchanged observations stay quiet. Stop old writers before upgrading; older writers
 do not enforce this deduplication. This adds no reminder scheduler or authority.
+
+## Private runtime-cache observations
+
+New writers retain optional per-component private-cache observations through existing release/event
+storage. Older releases without them have no recorded cleanup qualification; no backfill or new
+database table is introduced. Existing backup/artifact allowlists still exclude private homes while
+retaining ordinary public release metadata. An existing runtime home with no native cleanup record is not adopted or removed; inspect it
+through the original operator before further native use. Stop older writers before upgrade; their silent cache
+removal cannot maintain these observations. Primary source/artifact/approval contracts are unchanged.
