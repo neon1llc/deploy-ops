@@ -1,6 +1,6 @@
 # DeployOps
 
-**v0.31.0 preview · by neon1 LLC**
+**v0.32.0 preview · by neon1 LLC**
 
 Deploy infrastructure and applications from separate repositories. Choose an environment,
 review exact changes, and track the result through one CLI, local browser console, and audit history.
@@ -19,6 +19,7 @@ The demo builds, deploys, promotes, and HTTP-checks a real local application. It
 |---|---|
 | [Setup](docs/setup.md) | Run the CLI and browser console |
 | [Workflows](docs/workflows.md) | Infrastructure, apps, promotion, and recovery |
+| [Source capture history](docs/source-captures.md) | Distinguish incomplete private source copying from registered releases |
 | [Portable inspection](docs/inspection.md) | Save readable evidence before an ephemeral worker disappears |
 | [Artifact observations](docs/artifact-observations.md) | Collect native inventory and scan results for frozen static bytes |
 | [Private backups](docs/backups.md) | Capture coherent local state and restore verified inspection copies |

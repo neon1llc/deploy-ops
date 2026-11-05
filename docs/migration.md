@@ -192,7 +192,7 @@ separate from local metadata and native built-in-resource proof. See [configurat
 
 ## Kubernetes connection/UID contract in v0.28.0
 
-New preparations carry a version1 `kubernetes_request` and exact request digest. They bind selected
+New preparations carry a version 1 `kubernetes_request` and exact request digest. They bind selected
 client connection, public TLS identity, tool version and existing object UID/version/container baseline.
 The new writer refuses older Kubernetes mutation evidence before runner claim and native adapter use.
 Historical records are not rewritten. Shared read-only prepared compatibility checks also project
@@ -229,3 +229,14 @@ The v0.30.1 correction includes the registered public isolated-IaC planning pack
 bounded renderer omitted. Other public manifest fields now come from the existing controller contract
 rather than a second field list. Target identity stays visible on each page. Existing v0.30.0 source
 and review results remain historical. Restart an incomplete review after upgrading.
+
+## Source capture evidence in v0.32.0
+
+New creations write a version 1 `deploy-ops.source-capture` marker in their newly reserved private root.
+Existing release/request/database formats and older releases without markers remain supported. The
+marker does not create a release, grant or alternate work queue. Current CLI and console readers work
+without loading the inspected location's workspace. Unsupported marker versions refuse.
+
+The private backup extent adds the allowlisted marker filename. Unregistered partial source folders
+remain explicitly omitted. Use the matching current runtime to inspect/restore that extent: an older
+backup reader can refuse the newly supported filename. Restoration stays read-only.
