@@ -2,4 +2,4 @@
 
 
 # Expose the installed package version to delivery evidence
-__version__ = "0.32.1"
+__version__ = "0.33.0"
