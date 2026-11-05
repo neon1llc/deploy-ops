@@ -109,3 +109,9 @@ This remains a trusted local worker. Filesystem permissions, explicit identity c
 subprocess environment do not isolate hostile same-user processes or restrict an administrator key
 at IAM level. The grant does not enforce account-wide spend, remote deadlines or automatic cleanup.
 Use a separately isolated worker and provider-side controls where those guarantees are required.
+
+CloudFormation/CDK stack deletion requires `AWS::CloudFormation::Stack` in `resource_types`, including
+empty shells and retained-only stacks. Snapshot fates also need explicit `snapshot` in `actions` and
+the original resource type. Stack delete, original resource delete and snapshot count separately toward
+`max_changes`. These additions do not update an existing grant or authorize a new test batch. Native
+fates and unverified retained capacity/cost are explained in [native infrastructure](native-infrastructure.md).

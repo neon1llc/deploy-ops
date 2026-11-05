@@ -16,6 +16,24 @@ Use the [configuration reference](configuration.md) for fields. Native infrastru
 component/environment values and write deliberate overrides into the TOML draft. Credentials and access
 grants remain outside these forms. Unsupported combinations fail before execution.
 
+
+## Terraform/OpenTofu migration effects
+
+Import and move describe state changes independently of native infrastructure actions. A saved plan
+that imports and updates one resource shows both `update` and `import`; a move with replacement shows
+both `replace` and `move`. Both migration annotations are retained if present. Pure migrations omit a
+redundant no-op row. Every effect must satisfy the target policy and resource scope; local grants and delegations count
+effect rows toward their limits. Allowing import or move alone cannot authorize update, deletion or replacement. Default migration and
+destructive-action denials remain unchanged. No import IDs or attribute values enter the normalized
+manifest. Combined effects above the existing 2,000-row bound refuse, rather than truncate.
+
+New migration manifests retain caller schema 2 and add `native_effects_version = 2`. The current writer
+refuses execution of earlier migration approvals, which may have lost native actions, and projects a
+fresh-plan blocker without rewriting their bytes or audit. Submit a fresh saved plan and approve its
+full effect set. Historical nonmigration requests keep their existing contract. This change does not
+add state migration execution, rename addresses, broaden grants or reapply an old plan. The native
+format describes annotations separately from actions in [Terraform JSON format](https://developer.hashicorp.com/terraform/internals/json-format).
+
 ## CloudFormation
 
 Use AWS CLI v2 and configure the expected `account_id`, `region`, `stack_name` and repository-relative
@@ -42,8 +60,22 @@ that an arbitrary template output is public.
 To destroy a stack, set `operation = "destroy"` and prepare a new reviewed release. The adapter requires
 both retained DeployOps creation evidence and the matching provider ownership tag and stack ID. It binds
 the current resource inventory, template and state before deletion. It never disables termination
-protection or forces deletion. `DeletionPolicy` retention and snapshots remain visible and can continue
-to incur charges. Destruction is not available for an arbitrary pre-existing stack.
+protection or forces deletion. Every destruction review includes deletion of the
+`AWS::CloudFormation::Stack` management object, even for an empty review shell or entirely retained
+resources. That type and `delete` must be explicitly in the local grant. `Retain` and
+`RetainExceptOnCreate` request live retention; `Snapshot` requests deletion of the original resource
+and a separate `snapshot` effect under its native resource type. Snapshot authority is explicit and
+is never added to an existing grant. Each effect consumes a change row, so a snapshot resource plus
+its stack requires three rows. Deletion remains manual-only.
+
+Native RDS defaults are included: DB clusters and DB instances without `DBClusterIdentifier` default
+to Snapshot. A supported explicit Delete overrides that default. Unsupported or dynamic deletion
+policies, unresolved RDS membership, mismatched inventories and nested stack deletion refuse a new
+review. Retaining a nested stack does not review its internal resources. Stack `DELETE_COMPLETE`
+confirms the stack operation only; outputs distinguish requested live retention and snapshot creation
+and explicitly leave their identities, restore usefulness and ongoing cost independently unverified.
+Destruction is not available for an arbitrary pre-existing stack. Historical prepared deletion reports
+remain readable, but new execution requires destroy contract 2; see [migration](migration.md).
 
 The [CloudFormation example](../examples/aws-cloudformation/README.md) creates an ECS workload and exports
 coordinates for a separate application release. Its IAM permissions, public egress, billable Fargate task
