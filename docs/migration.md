@@ -111,3 +111,12 @@ native credentials and service etags, records both operation boundaries and neve
 write. It supports one existing container and an untagged single route. Portable inspection format 2
 adds this native scope/phase; the reader preserves exact format 1 extents. Private backups additionally
 include `cloud-run-operation.json`. No database schema migration or implicit grant change is supplied.
+
+## Artifact observations in v0.22.0
+
+The optional explicit collector writes a version 1 report outside workspace/state. It changes no
+workspace schema, digest, approved envelope, authority or database schema. Legacy reviewed static
+artifacts can be measured when their existing format and exact retained bytes validate. The shared
+canonical tree helper preserves prior ordering and digest meaning; file/byte inventory remains separate
+from package detection. Unknown report versions refuse offline inspection. Collected results neither
+backfill a historical approval nor enforce a new release policy. See [artifact observations](artifact-observations.md).

@@ -10,6 +10,7 @@ in this build environment. Mocked provider commands are not cloud integration ev
 | Environments and overrides | Provider, production flag, variables, component target options | Schema and engine checks |
 | Local deployment | Directory infrastructure and versioned static artifact deployment | Live filesystem and HTTP checks |
 | Build and test | Trusted local argv checks/build hooks | Live Python example, no shell interpolation |
+| Static artifact observations | Explicit retained artifact inventory with Syft and independent optional Trivy scan; shared CLI/API/UI, offline report inspection | Native local Syft; offline Trivy unavailable with empty advisory cache. No signature verification, OCI subject or release-policy enforcement |
 | OCI build/publish | Docker Buildx metadata produces immutable image reference | Command-contract checks; registry build/publish not exercised |
 | Docker Compose | Rendered digest-pinned images, bounded host features, health wait | Real Docker/Compose first and app-only delivery, HTTP and health checks |
 | Terraform/OpenTofu | Saved plan, tool and lock checks, state contract, named public outputs | Existing gate tests and new command-contract fixtures |
