@@ -71,6 +71,7 @@ from the operator console's origin.
 
 Use a separate draft file to retain your saved workspace until review. The CLI and console share validation,
 conflict detection, backups and audit records.
+If Save is interrupted, use [Save recovery](save-recovery.md) before preparing more work.
 
 ```bash
 cp deploy-ops.toml draft.toml
