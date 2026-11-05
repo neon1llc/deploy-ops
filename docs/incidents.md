@@ -1,6 +1,7 @@
 # Local incidents and escalation signals
 
-An incident records responsibility and response to a failed or uncertain release. It does not change the
+An incident records responsibility and response to a failed or uncertain release, or to an exact saved
+later observation of drift or unavailable evidence. It does not change the
 release outcome, repair a deployment or establish that an external responder was paged. The local CLI and
 authenticated loopback console use the same durable incident records, audit trail and notification outbox.
 The owner is a descriptive team/person label, not an authenticated remote identity.
@@ -15,8 +16,8 @@ deploy-ops incidents open RELEASE_ID --owner operations \
 deploy-ops incidents list
 ```
 
-Only failed or uncertain releases are eligible. Repeating the same open request returns the existing
-incident; changing its owner or policy is refused. A resolved incident is never implicitly reopened.
+Without an observation reference, only failed or uncertain releases are eligible. Repeating the same
+open request returns the existing incident. Changing its source, owner or policy is refused. A resolved incident is never implicitly reopened.
 Opening is explicit: existing failures are not scanned and opened automatically.
 
 Use the incident ID and version returned by `list` for decisions:
@@ -35,6 +36,39 @@ do not put secrets into notes or owner labels.
 In the browser, select a failed/uncertain release and choose **Track a local incident**, or open **Local
 incidents**. The forms retain drafts during polling. Select an incident to acknowledge or resolve it with a
 note. Deployment status, incident status and notification transport status are displayed separately.
+
+## Track a later observation and review responder handoff
+
+A successful deployment stays successful when a later observation finds changed or missing files.
+Run `deploy-ops observe RELEASE_ID`, then use its exact `reference.sequence` and `reference.digest`:
+
+```bash
+deploy-ops incidents open RELEASE_ID --owner operations --note 'Investigate later drift' \
+  --observation-sequence SAVED_SEQUENCE --observation-digest SAVED_DIGEST
+deploy-ops incidents handoff-preview INCIDENT_ID
+# Review the active revision, route digest, quiet state and prior routing decisions first.
+deploy-ops incidents handoff INCIDENT_ID --version CURRENT_VERSION \
+  --route-digest REVIEWED_ROUTE_DIGEST --note 'Queue the reviewed responder route'
+```
+
+The reference must identify a saved adverse observation of this release. `unknown` means evidence is
+unavailable or unsupported, not that the application is unhealthy. Current observations cover local
+files only. The source and scope stay visible in incident history. One incident per release is supported.
+A resolved episode is preserved and cannot be replaced by another observation or silently reopened.
+
+In the console, choose **Track this recorded observation** in release details, fill the owner and note,
+and open the local incident. Opening from an observation does not queue native responder pages.
+Ordinary notification routing remains independent. Select the incident, choose **Preview responder
+route**, review current routing and recorded suppression, then use **Queue reviewed responder handoff** with a
+note and confirmation. Previewing never contacts a destination. Handoff queues work that a running
+worker may send immediately. It does not acknowledge a responder, repair a deployment or resolve it.
+
+The handoff digest binds the incident version and active route, including current quiet eligibility.
+Changes require a fresh preview. A quiet period expiring never replays its suppressed opening.
+Handoff is a deliberate new event using the `incident.opened` routing filters. Existing native bindings
+or a previously requested handoff block another handoff. Inspect those bindings and use their explicit
+readback, retry or resolution actions instead, especially when an earlier outcome is unknown. An earlier
+ordinary notification might already have reached someone. No recall or duplicate-free delivery is claimed.
 
 ## Explicit escalation checks
 

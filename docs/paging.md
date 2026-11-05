@@ -108,19 +108,28 @@ certificate. There is no global TLS bypass or arbitrary HTTP mode.
 Routes match exact project, environment, component, event and severity values. Empty match lists match
 all values. The first matching route wins and fans out to its destination list, deduplicating repeated
 names. With no match, `default_destinations` applies. Native destinations create pages only for
-`incident.opened`. Ordinary release success remains a notification, without creating an incident.
+`incident.opened` or a separately reviewed `incident.handoff_requested`. Handoff uses the same
+`incident.opened` route filters. Ordinary release success remains a notification, without creating an incident.
 
 The route preview explains selected, disabled, quiet and unsupported destinations. Decisions and their
 configuration revision remain in delivery evidence even when no request is sent. `quiet_until` requires
 an ISO date/time with a timezone offset and a finite end. It suppresses new routed events until that
 instant. Recurring quiet-hour schedules are not implemented. Critical incidents follow the configured
-policy, without a hidden exception.
+policy, without a hidden exception. Expiry does not send catch-up pages. A local incident opened from
+an exact later observation initially holds native pages until explicit [responder handoff](incidents.md#track-a-later-observation-and-review-responder-handoff).
+
+Preview identifies the evaluated source (`active`, `saved-draft` or `unsaved-draft`), its revision where
+available, configuration digest, evaluation time and exact context. Saving or previewing a draft does
+not activate it. Recorded routing decisions remain historical evidence even if a current preview differs.
 
 An optional route `fallback` selects a different destination after a definite final transport failure.
 It does not run after an unknown outcome. There is no fallback chain. It is distinct from transport
 retry and from provider-managed responder escalation. Local escalation ticks do not repeatedly trigger
 native pages. Native providers retain responsibility for their own responder schedules. Lifecycle-action
-failure does not open a new incident at the fallback destination.
+failure does not open a new incident at the fallback destination. Before admitting a new native fallback,
+the worker rechecks the incident version, open state and handoff eligibility transactionally. A late
+ordinary notification failure after local acknowledgement/resolution cannot start a new native page.
+Historical notification results, existing binding supersession and unknown in-flight outcomes stay visible.
 
 ```bash
 # Inspect state without sending
