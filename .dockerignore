@@ -1,6 +1,11 @@
 # .dockerignore - Exclude local secrets and generated state from image builds.
 
 .git
+.codex
+.claude
+.context-ai
+AGENTS.md
+CLAUDE.md
 .venv
 .state
 .deploy_ops

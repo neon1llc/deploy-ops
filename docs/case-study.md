@@ -2,7 +2,7 @@
 
 ## Intended outcome
 
-A developer or identified agent can deploy infrastructure and an application from separate repositories.
+A developer or authenticated automation can deploy infrastructure and an application from separate repositories.
 The application can be released again without redeploying its infrastructure. Environments may use
 different cloud runtimes. Reviewed artifacts, bounded authority, and traceable outcomes remain consistent.
 
@@ -27,9 +27,10 @@ The independent authority service verifies GitHub OIDC identity and pinned workf
 Terraform/OpenTofu worker uses separate planning and execution identities. Native app adapters prepare and
 apply exact image changes to existing ECS, Container Apps, Cloud Run, and Kubernetes targets.
 
-Provider command contracts and federation protocols have local mocked tests. The recipes have not run
-against real accounts. Cross-workflow cloud receipt exchange, image provenance enforcement, and a fully
-isolated infrastructure-to-app pipeline still need implementation and live qualification.
+Provider command contracts and federation protocols have local mocked tests. See the versioned
+[verification record](verification.md) for local, fixture and documented live observations. These do not
+establish live parity across all providers. Real cross-worker receipt exchange, artifact evidence enforcement
+and a fully isolated infrastructure-to-app pipeline remain unqualified.
 
 ## Record the first cloud case study
 

@@ -1,7 +1,7 @@
 # Roadmap
 
 The intended product owns configurable infrastructure and application deployment across repositories,
-environments, clouds, and local targets. Authorization, notifications, audit, and human/agent attribution
+environments, clouds, and local targets. Authorization, notifications, audit, and initiator attribution
 remain part of that delivery lifecycle. The following order protects that vision while avoiding a collection
 of disconnected adapters.
 
@@ -12,14 +12,14 @@ of disconnected adapters.
 | 3. Complete AWS path | Separate infra and app repos provision and roll out to a disposable ECS environment | Real OIDC, remote state, image build and digest, exact approval, healthy service, denial case, cost record, cleanup approval |
 | 4. Validate Azure and GCP | Same release contract, explicit provider-specific options | Real Container Apps and Cloud Run deployments, identity denial, failed revision, artifact promotion, controlled cleanup |
 | 5. Broaden tooling | Native Pulumi, CloudFormation/CDK, Bicep, and GitOps integrations | Exact change-set/program/revision binding, reconciliation evidence, documented non-equivalences |
-| 6. Operate environments | Preview environments, TTL cleanup, drift, health policy, canary or blue/green | Lifecycle and failure recovery, data protections, cost ceilings outside the agent, paging acknowledgement |
+| 6. Operate environments | Preview environments, TTL cleanup, drift, health policy, canary or blue/green | Lifecycle and failure recovery, data protections, independent cost ceilings, paging acknowledgement |
 | 7. Improve onboarding | Reviewed catalog, form-driven config, existing-pipeline adoption, template generation | One new repository reaches a verified deployment without hidden manual edits |
 | 8. Package and integrate | Desktop wrapper only when useful, optional Deep UI, self-hosted deployment | Same owned core and contracts, no duplicated domain logic, measured operational value |
 
 ## Features worth pursuing, not pretending are finished
 
 A deployment receipt can become the link between infrastructure outputs, app artifact, workflow identity,
-policy version, provider revision, health evidence, and incident record. That makes a human or agent change
+policy version, provider revision, health evidence, and incident record. That makes an operator or automated change
 explainable after the fact. It should be signed and independently retained before being trusted across workers.
 
 Capability negotiation should expose unsupported operations before a run. A provider adapter can say it

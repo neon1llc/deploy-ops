@@ -1,5 +1,20 @@
 # Setup
 
+## Request compatibility
+
+New requests use version 2 with optional self-reported `caller.label` and `caller.run` values. Verified
+`source.actor` and `source.actor_id` remain the authenticated identity. Caller labels grant no authority.
+The CLI exposes `--caller-label`. Legacy option spellings remain accepted for compatibility.
+
+Upgrade the controller, client and Slack consumer together before writing version 2 requests. Older
+controllers reject the new fields. Version 1 requests remain supported through the legacy `agent`
+contract, including its historical metadata. Existing manifests, digests, approvals and audit records are
+never rewritten into the new format. A changed request needs its own exact approval.
+
+`deploy-ops gate audit --out PATH` verifies the exact exported rows before privately replacing the output
+file. Its returned count, chain head, format and file hash describe that saved extent. Later appends do
+not invalidate a valid prefix. Fetch or validation failure preserves the previous completed file.
+
 Start with a disposable development account or project. Keep your human administrator identity separate from the controller and from the deployment roles.
 
 ## 1. Run the local demo
@@ -21,7 +36,7 @@ deploy-ops gate serve --config config/controller.toml
 
 Replace the sample repository IDs, workflow pin, cloud identities, and Slack settings before using a real workflow. The sample configuration is structurally valid but cannot match a real pinned workflow. `config-check` validates its shape, not its account access.
 
-Store the live configuration outside repositories that agents can edit. Keep its file and database permissions restricted to the controller operator. The operator token authorizes approvals and delegation. It does not belong in agent environments, repository secrets, chat messages, or cloud roles.
+Store the live configuration outside repositories that proposing callers can edit. Keep its file and database permissions restricted to the controller operator. The operator token authorizes approvals and delegation. It does not belong in build or caller environments, repository secrets, chat messages, or cloud roles.
 
 The service listens on `127.0.0.1:8787` by default. For remote Actions jobs and Slack, expose it through a TLS reverse proxy. Add only that hostname to `allowed_hosts`. Configure request limits, rate limits, and authentication log retention at the proxy. Do not log request bodies or authorization headers. The included server disables access logs and does not trust arbitrary forwarded headers.
 
@@ -43,7 +58,7 @@ Publish the source privately first. Record its commit SHA. Replace `TOOLKIT_COMM
 
 Install the configured workflow as `.github/workflows/deploy.yml` in the authority repository. Commit it, then pin its new workflow SHA in the controller configuration and in the application repository's [caller workflow](../integrations/github/caller.yml). The toolkit and workflow pins are different revisions on purpose. A commit cannot contain its own hash.
 
-Allow the application repository to use the private reusable workflow and private composite action through GitHub's Actions access settings. Protect the authority repository and its dependency updates. Don't let the proposing agent push to its protected branch, change its rules, or approve its own changes.
+Allow the application repository to use the private reusable workflow and private composite action through GitHub's Actions access settings. Protect the authority repository and its dependency updates. Don't let the proposing caller push to its protected branch, change its rules, or approve its own changes.
 
 Set `DEPLOY_OPS_URL` in both planning and execution GitHub environments. Their names must match the registered target. Commit a reviewed `.terraform.lock.hcl` in each configured infrastructure directory. The wrapper uses `init -lockfile=readonly` and does not upgrade providers.
 
@@ -78,7 +93,7 @@ A pending request produces an approval card. Buttons authorize the exact request
 
 The delegation command means six hours and at most three claimed executions. Resource types, action types, change counts, and estimate allowances still come from the protected target policy. It cannot grant arbitrary permissions from chat.
 
-Slack self-approval is rejected when the approver's GitHub ID matches the workflow initiator. Use a distinct GitHub App identity for agent-initiated work. A self-reported agent label does not turn your own GitHub account into another identity. The operator-token CLI remains a single-maintainer bootstrap path without individual identity or step-up authentication.
+Slack self-approval is rejected when the approver's GitHub ID matches the workflow initiator. Use a distinct GitHub App identity for automated work. A self-reported caller label does not turn your own GitHub account into another identity. The operator-token CLI remains a single-maintainer bootstrap path without individual identity or step-up authentication.
 
 Notifications are best effort. A failed delivery creates an audit event and never grants approval. Use the operator CLI to inspect requests when Slack is unavailable. Durable delivery retries and a passkey-protected approval page are not implemented.
 
@@ -88,7 +103,7 @@ The sample target disables delegation. Enable it only after checking the writer 
 
 The default policy also requires a monthly cost estimate. The reference planning workflow does not invent one. It waits for a human unless your trusted workflow supplies current Infracost JSON through `deploy-ops gate plan --cost-file PATH`, or you deliberately turn off the estimate requirement and rely on the other limits.
 
-An estimate is not a hard spending cap. Resource count limits do not limit desired task counts, runtime, egress, or every usage-based charge. Keep cloud role restrictions, resource quotas, monitoring, and billing alerts outside the agent's control.
+An estimate is not a hard spending cap. Resource count limits do not limit desired task counts, runtime, egress, or every usage-based charge. Keep cloud role restrictions, resource quotas, monitoring, and billing alerts outside the caller's control.
 
 ```bash
 export DEPLOY_OPS_URL=https://deploy-ops.example.com

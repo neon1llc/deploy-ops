@@ -30,7 +30,7 @@ The authoritative request shapes are in [models.py](../src/deploy_ops/models.py)
 
 A denied or rejected request cannot be turned into an approved request by editing its record. Submit a new plan. A policy change also requires a new request. A claim failure never means that a caller should apply anyway.
 
-The API has no shell endpoint, credential export endpoint, public registration route, or agent-accessible policy editor. The generic manifest contract does not add one.
+The API has no shell endpoint, credential export endpoint, public registration route, or caller-accessible policy editor. The generic manifest contract does not add one.
 
 An operator can reject a pending or approved request before execution is claimed, including after its
 approval expires. Rejection and claiming use the same transaction boundary. Once execution starts,

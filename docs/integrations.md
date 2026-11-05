@@ -59,4 +59,4 @@ The cloud exchange functions are in [clouds.py](../src/deploy_ops/clouds.py). Th
 
 Complete cross-provider API-call collection is not included. Configure CloudTrail, Azure Activity Logs and relevant data-plane logs, or GCP Audit Logs independently. Correlation is provider-specific and should be verified in a live case study before claiming end-to-end cloud-call attribution.
 
-A distinct GitHub App or other authenticated bot identity can initiate an agent's workflow. This release consumes that GitHub provenance. It does not create the App, issue its installation tokens, merge PRs, or govern every agent tool call.
+A distinct GitHub App or other authenticated bot identity can initiate an automated workflow. This release consumes that GitHub provenance. It does not create the App, issue its installation tokens, merge PRs, or govern every caller operation.

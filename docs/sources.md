@@ -15,4 +15,4 @@ These primary references informed the protocol and integration choices. They are
 | Preview schema | [Terraform JSON format](https://developer.hashicorp.com/terraform/internals/json-format) |
 | Slack request signatures | [Verify Slack requests](https://docs.slack.dev/authentication/verifying-requests-from-slack/) |
 
-Action references in the included workflows use commit SHAs resolved through the GitHub connector. They are pins for this handoff, not a claim that the corresponding major versions are the newest available releases. Review dependency and action updates before adopting them.
+The included workflows pin actions to exact commit SHAs. These pins identify reviewed source and do not imply that each major version is current. Review dependency and action compatibility before updating them.

@@ -141,3 +141,22 @@ contain repository paths and options; do not publish it without checking its con
 
 Paging destinations and routing use a separate versioned configuration so edits do not invalidate
 deployment approvals. Use the guided console or `deploy-ops paging` commands; see [paging](paging.md).
+
+## Retained history and reviewed inputs
+
+`deploy-ops --state PATH status` and `events RELEASE` inspect an existing private store without loading
+current workspace or cloud grants. A missing path reports uninitialized state and creates nothing.
+Unsupported database formats and incomplete WAL copies are refused. Reading history does not restore
+execution authority or repair a store.
+
+Each release captures a repository once, then gives its components copies of that same snapshot.
+Committed capture uses the selected Git revision. Current-files capture ignores that revision and refuses
+if included files change while copying. It never commits or stashes the original workspace.
+
+New prepared format 2 binds local producer release IDs and output digests. A later producer claim makes
+older outputs ineligible until fresh successful evidence exists. Consumer preparation and claim recheck
+the exact frozen inputs. Legacy format 1 remains readable, but local dependencies without frozen lineage
+require fresh preparation. Unknown formats stop before claim. Historical approval bytes remain unchanged.
+
+Configuration Save refuses pending, running or uncertain preview cleanup, including cleanup on a
+successful deployment. Inspect and reconcile that retirement obligation first. Save never executes it.
