@@ -132,6 +132,10 @@ If another tab or editor changed the saved file, preserve your draft before relo
 This detects observed conflicts; it is not a filesystem lock against unrelated applications.
 Remote-controller consoles can prepare and validate drafts but cannot save controller or workspace authority.
 
+Save reloads and locks the console. Reconnect directly on Controls to return to the same view, without
+a Home detour. The connection form is available on every locked server view; successful connection
+moves keyboard focus to that view's heading. Tokens remain in tab memory and are cleared on reload.
+
 The CLI uses the same draft editor, without writing the source file:
 
 ```bash
