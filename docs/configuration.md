@@ -112,10 +112,15 @@ examples, workflow inputs, validity checks and recovery behavior. Existing local
 
 The console's **Workspace configuration** panel edits existing repositories, environments and components.
 Choose the entry, adjust its fields, then **Apply fields to draft**. This preserves other form drafts,
-comments, build settings, provider options and environment overrides. Native infrastructure option forms
+comments, build settings, provider options and environment overrides. Native adapter option forms
 show the effective component/environment settings and save deliberate changes into that environment's
 override. They change the visible TOML draft, not the saved file. Advanced settings and new entries remain
 available through TOML.
+
+Existing [Cloud Run components](cloud-run.md) share these controls for public project, region, service,
+immutable image and image repository. Whole references and optional preparation-time image selection
+remain supported. Pin and inherit act on one environment field without adding omitted image defaults
+or discarding advanced authored options. Credential files and live grants remain outside these forms.
 
 Changing a provider or tool does not translate existing provider options. Review those options and any
 per-environment adapter overrides before deployment. The whole workspace is validated, including references,
