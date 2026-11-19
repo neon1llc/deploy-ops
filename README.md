@@ -1,10 +1,20 @@
 # DeployOps
 
-**v0.35.1 preview · by neon1 LLC**
+**v0.42.0 source preview · by neon1**
 
 Deploy infrastructure and applications from separate repositories. Choose an environment,
 review exact changes, and track the result through one CLI, local browser console, and audit history.
-Human approval and bounded delegation are part of delivery, not the whole product.
+Human approval and bounded delegation are part of delivery.
+
+Use it when an operator needs to review and execute a defined delivery across infrastructure and
+application repositories, retain its approvals and observed outcomes, and reuse that evidence for
+promotion or recovery. Existing build pipelines can remain responsible for producing artifacts.
+
+[GitHub Actions](https://docs.github.com/en/actions/get-started/understand-github-actions) already
+automates builds, tests, and deployments. If your current pipeline or GitOps controller meets the
+need, keep it. DeployOps is worth evaluating when its shared local review, execution, and retained
+release record reduce work you otherwise coordinate manually. Its current provider and isolation
+limits are in [Capabilities](docs/capabilities.md) and [Security](SECURITY.md).
 
 ```bash
 python3 -m venv .venv
