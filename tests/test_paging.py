@@ -257,6 +257,7 @@ def test_real_local_tls_transport(tmp_path, monkeypatch):
         code, _, _ = paging_providers.request(f'https://127.0.0.1:{server.server_port}/', b'{"test":true}',
                                               {'Content-Type': 'application/json'}, ['127.0.0.1/32'])
         assert code == 204 and received == [b'{"test":true}']
+        assert trust.minimum_version == ssl.TLSVersion.TLSv1_2
         code, _, body = paging_providers.request(f'https://127.0.0.1:{server.server_port}/', None,
                                                  {}, ['127.0.0.1/32'], method='GET')
         assert code == 200 and body == b'{"state":"fixture"}' and received[-1] == b'GET'

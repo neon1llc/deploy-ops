@@ -187,7 +187,10 @@ def request(url, body, headers, networks, method='POST'):
     deadline = time.monotonic() + 30
     try:
         raw.connect(address)
-        secured = ssl.create_default_context().wrap_socket(raw, server_hostname=parsed.hostname)
+        # TLS 1.2 or newer, stated rather than left to the runtime's default
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        secured = context.wrap_socket(raw, server_hostname=parsed.hostname)
         connection.sock = DeadlineSocket(secured, deadline)
         sent = True
         path = parsed.path or '/'
