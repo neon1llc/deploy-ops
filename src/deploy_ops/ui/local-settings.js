@@ -10,6 +10,7 @@ const localDirty = new Map();
 const localBases = new Map();
 const localConflicts = new Map();
 let localBusy = false;
+// Drafts and conflicts are kept per component, scope and environment
 const localKey = () => [element("local-component").value, element("local-scope").value, element("local-environment").value].join("/");
 
 

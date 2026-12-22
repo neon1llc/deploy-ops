@@ -42,6 +42,7 @@ const context = vm.createContext({document, token: 'fixture', Set, Math, Object,
   reviewEvidence: (parent, key, label, value) => { const node = new Node('details'); node.textContent = JSON.stringify(value); parent.append(node); },
   api: async (...args) => { calls.push(args); return verified; }});
 vm.runInContext(fs.readFileSync('src/deploy_ops/ui/backups.js', 'utf8'), context);
+// A submit event from the button carrying this value
 const event = value => ({preventDefault() {}, submitter: {value}});
 
 

@@ -17,6 +17,7 @@ from deploy_ops.delivery.scaffold import create
 from deploy_ops.errors import Refused
 
 
+# A release whose web artifact is frozen and waiting, plus a placeholder public key and bundle
 @pytest.fixture
 def frozen(tmp_path):
     engine = Engine(create(tmp_path / 'workspace'))
@@ -58,6 +59,7 @@ def process_fixture(monkeypatch, outcome='verified', callback=None):
     return calls
 
 
+# Each Cosign outcome maps to a report status and CLI exit code; broken current config leaves the release and audit unchanged
 @pytest.mark.parametrize('outcome,status,exit_code', [('verified', 'verified', 0), ('not_verified', 'not_verified', 1),
                                                    ('missing', 'unavailable', 3), ('unsupported', 'unavailable', 3)])
 def test_signature_scope_held_approval_and_cli_exit(frozen, tmp_path, monkeypatch, capsys, outcome, status, exit_code):
@@ -161,5 +163,6 @@ def test_signature_files_and_api_contract(frozen, tmp_path, monkeypatch):
                        json={key: body[key] for key in ('component', 'output_directory')}).status_code == 409
 
 
+# The browser signature panel keeps drafts and binds late results to their request
 def test_signature_ui_contract():
     subprocess.run(['node', 'tests/signature_ui.cjs'], cwd=Path(__file__).resolve().parents[1], check=True, timeout=30)

@@ -25,6 +25,7 @@ from .previews import _rmdir, _scan, _unlink
 from .serving import Sessions
 
 
+# One local HTTP check of the served index page; matching needs every measured field
 class Check(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     kind: Literal['local-static-http'] = 'local-static-http'
@@ -45,6 +46,7 @@ class Check(BaseModel):
         return self
 
 
+# A read-only view of a release's local rollout, built from recorded state and never granting authority
 class Snapshot(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     format: Literal['deploy-ops.local-rollout-inspection'] = 'deploy-ops.local-rollout-inspection'
@@ -323,6 +325,7 @@ def execute(engine, release_id, retirement=False):
             source = {**release, 'id': operation['id'], 'source_digest': operation['source']}
             engine.ledger.start_worker(scope, release_id, 'rollout')
 
+            # The gate re-runs this at claim time so a stale plan or lost worker binding stops the rollout
             def admitted():
                 recheck(engine, release_id, operation, plan)
                 return engine.ledger.worker_binding(scope, release_id)

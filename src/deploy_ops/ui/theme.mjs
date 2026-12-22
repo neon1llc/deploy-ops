@@ -1,3 +1,6 @@
+// src/deploy_ops/ui/theme.mjs - Theme presets, preference parsing and contrast checks for the console.
+
+
 // Design review refined reading planes and chart hues while keeping action and status roles fixed.
 const presets = [
   {
@@ -246,10 +249,12 @@ const tokenKeys = [
   "density",
 ];
 
+// Every preference error carries the same prefix so the console can show it as-is
 function fail(message) {
   throw new Error(`Invalid theme preference: ${message}`);
 }
 
+// Plain objects only: arrays, null and class instances are not preferences
 function isRecord(value) {
   return (
     value !== null &&
@@ -259,11 +264,13 @@ function isRecord(value) {
   );
 }
 
+// Unknown keys fail instead of being dropped, so a typo never passes silently
 function checkKeys(value, allowed, label) {
   for (const key of Object.keys(value))
     if (!allowed.has(key)) fail(`unknown ${label} key “${key}”`);
 }
 
+// Colors are #RRGGBB, radius is 0 to 20 pixels and density is comfortable or compact
 function checkOverride(key, value) {
   if (colorKeys.has(key)) {
     if (typeof value !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value))
@@ -285,6 +292,7 @@ function checkOverride(key, value) {
   }
 }
 
+// Accepts a JSON string or object and returns a clean copy, checking contrast for every preset it can show
 export function parsePreference(input) {
   let value = input;
   if (typeof input === "string") {
@@ -325,6 +333,7 @@ export function parsePreference(input) {
   return parsed;
 }
 
+// WCAG relative luminance of a #RRGGBB color
 function luminance(hex) {
   const channels = hex
     .slice(1)
@@ -336,6 +345,7 @@ function luminance(hex) {
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
+// WCAG contrast ratio between two #RRGGBB colors, from 1 to 21
 export function contrastRatio(foreground, background) {
   if (
     typeof foreground !== "string" ||
@@ -351,6 +361,7 @@ export function contrastRatio(foreground, background) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
+// Text and accent need 4.5:1 on every surface, button text 4.5:1 on actions and focus 3:1
 function validateContrast(tokens, presetId) {
   const surfaces = [
     "surfaceCanvas",
@@ -376,6 +387,7 @@ function validateContrast(tokens, presetId) {
   }
 }
 
+// System mode follows the dark-mode flag; overrides apply over the chosen preset and must keep contrast
 export function resolveTheme(
   preference = defaultPreference,
   darkSystem = false,
@@ -393,6 +405,7 @@ export function resolveTheme(
   return { id: base.id, label: base.label, scheme: base.scheme, tokens };
 }
 
+// Maps a resolved theme to --theme-* custom properties plus the console's older variable names
 export function cssVariables(theme) {
   const tokens = theme?.tokens;
   if (!isRecord(tokens) || tokenKeys.some((key) => !(key in tokens)))

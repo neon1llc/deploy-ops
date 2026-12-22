@@ -59,6 +59,7 @@ variable "service_account_name" {
   description = "Existing scoped service account in projects/PROJECT/serviceAccounts/EMAIL form."
 }
 
+# A dedicated pool keeps this repository's federation apart from other trust
 resource "google_iam_workload_identity_pool" "target" {
   project                   = var.project_id
   workload_identity_pool_id = var.pool_id
@@ -93,6 +94,7 @@ resource "google_service_account_iam_member" "workflow" {
   member             = "principal://${google_iam_workload_identity_pool.target.name}/subject/${var.repository_id}-${var.environment}"
 }
 
+# The provider name the workflow passes to Google authentication
 output "workload_identity_provider" {
   value = google_iam_workload_identity_pool_provider.github.name
 }

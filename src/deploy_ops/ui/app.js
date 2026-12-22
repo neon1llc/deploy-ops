@@ -52,6 +52,8 @@ const message = (text, error = false) => {
 
 // Keep confirmations and inspection notes inside a native dialog with browser-owned focus containment
 let activeDialog = null;
+
+// Resolves with the entered value or choice, or null when cancelled or another dialog is already open
 function operatorDialog(description, initialValue = null, choices = null) {
   if (activeDialog) return Promise.resolve(null);
   const previousFocus = document.activeElement;
@@ -618,6 +620,7 @@ function renderRollout(area, release, name, data, expanded) {
   const timestamp = value => Number.isFinite(value) ? new Date(value * 1000).toLocaleString() : 'Not observed';
   text(area, "h4", "Local blue-green rollout");
   text(area, "p", "This deployment staged a candidate. The active route changes only through a separate reviewed switch. Static readiness measures HTTP and exact index bytes; it does not run browser scripts or verify artifact signatures.");
+  // Posts one rollout step, then redraws only if this release is still selected
   async function act(action, body, status) {
     await api("/releases/" + id + "/rollout/" + action, "POST", body);
     if (selected !== id || !token) return;
@@ -1034,6 +1037,7 @@ element("capture-inspect-form").onsubmit = async event => { event.preventDefault
   const session = token;
   const state = element("capture-state").value;
   const id = element("capture-id").value;
+  // A result counts only if the session, request and selected capture are unchanged
   const current = () => token && token === session && generation === captureInspectionGeneration
     && element("capture-state").value === state && element("capture-id").value === id;
   const status = element("capture-inspection-status");
@@ -1279,6 +1283,7 @@ function fillOptionFields(name) {
         rows.querySelector("input")?.setCustomValidity(duplicate ? "Use each parameter name once." : "");
         current[key] = values;
       };
+      // Adds one name/value row; edits rewrite the whole parameter map
       const add = (name = "", value = "") => {
         const row = document.createElement("div"); row.className = "parameter-row"; rows.append(row);
         const label = document.createElement("label"); label.textContent = "Name";
@@ -1643,6 +1648,7 @@ function renderPreview(root, data) {
   text(root, "p", release.preview.retain_data ? "Retention requested: deployed files will remain." : "Only verified generated files may be removed. Unknown or modified data stays.");
   text(root, "p", "The ownership record, source, artifacts and audit remain after retirement. Preparing a cleanup plan does not delete files.");
   const cleanup = release.cleanup;
+  // Posts one preview step, then redraws only if this release is still selected
   async function act(action, body, status) {
     await api("/previews/" + id + "/" + action, "POST", body);
     if (selected !== id || !token) return;

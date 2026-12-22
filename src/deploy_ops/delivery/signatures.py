@@ -53,6 +53,7 @@ class Profile(Public):
     method: Literal['cosign-v3-local-key-bundle'] = 'cosign-v3-local-key-bundle'
 
 
+# Digest and size of one file saved beside a signature report
 class File(Public):
     sha256: Digest
     size: int = Field(ge=0, le=artifacts.MAX_BYTES)
@@ -87,6 +88,7 @@ def key_info(path):
     return {'sha256': digest, 'digest_kind': 'sha256-file', 'bytes': len(data), 'trust': 'not-established'}
 
 
+# A saved signature check: what was verified with which key, and everything it did not check
 class Report(Public):
     format: Literal['deploy-ops.file-signature-observation'] = 'deploy-ops.file-signature-observation'
     version: Literal[1] = 1
@@ -117,6 +119,7 @@ class Report(Public):
     files: dict[Literal['public-key.pem', 'bundle.sigstore.json', 'subject.blob'], File]
     sha256: Digest
 
+    # The stored filename passes the same relative-path rules as a fresh selection
     @field_validator('selected_file')
     @classmethod
     def selected(cls, value):

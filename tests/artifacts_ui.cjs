@@ -31,6 +31,7 @@ const context=vm.createContext({document,Map,Set,Date,Number,Object,token:'fixtu
   api:async(...args)=>{calls.push(args);return result;}});
 vm.runInContext(fs.readFileSync('src/deploy_ops/ui/artifacts.js','utf8'),context);
 context.show=async()=>render();
+// Redraw the panel and look up its controls by tag, name or label
 function render(){root.children=[];context.artifactControls(root,release,component,new Set());return root.children[0];}
 function nodes(tag){return root.querySelectorAll('*').filter(node=>node.tagName===tag);}
 function input(name){return nodes('input').find(node=>node.name===name);}

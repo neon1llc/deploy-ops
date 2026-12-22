@@ -26,6 +26,7 @@ function historyReset() {
 async function historyRefresh(explicit = false) {
   if (!token || historyBusy && !explicit) return;
   const generation = ++historyGeneration, session = token, cursor = historyCursor, query = JSON.stringify(historyQuery);
+  // Drop a response once the session, page or filters have moved on
   const current = () => token && token === session && generation === historyGeneration && cursor === historyCursor && query === JSON.stringify(historyQuery);
   const focusedPager = [element("history-newer"), element("history-older")].find(control => control === document.activeElement);
   historyBusy = true; element("history-newer").disabled = true; element("history-older").disabled = true;

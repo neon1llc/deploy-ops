@@ -45,6 +45,7 @@ def staged(tmp_path):
     return engine, first, second
 
 
+# Prepare, approve and run one rollout switch for a staged release
 def switch(engine, release):
     release = rollouts.prepare(engine, release['id'], 'web')
     rollouts.approve(engine, release['id'], release['rollout']['request_digest'])

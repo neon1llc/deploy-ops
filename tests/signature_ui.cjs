@@ -2,6 +2,7 @@
 "use strict";
 const fs = require("node:fs"), vm = require("node:vm"), assert = require("node:assert/strict");
 let document;
+// Minimal element stand-in; setting innerHTML fails so the panel must build nodes safely
 class Node {
   constructor(tag) { this.tagName=tag; this.children=[]; this.dataset={}; this.listeners={}; this.value=""; }
   append(...nodes) { this.children.push(...nodes); }
@@ -25,6 +26,7 @@ const context=vm.createContext({document,Map,Set,Date,Number,Object,encodeURICom
   api:async(...args)=>{calls.push(args);return result;}});
 vm.runInContext(fs.readFileSync("src/deploy_ops/ui/signatures.js","utf8"),context);
 context.show=async()=>render();
+// Redraw the panel, dropping focus that pointed into the old nodes, and look up controls
 function render(){if(root.contains(document.activeElement))document.activeElement=document.body;root.children=[];context.signatureControls(root,release,component,prepared,new Set());}
 function nodes(tag){return root.querySelectorAll(tag);}
 function input(name){return nodes("input").find(node=>node.name===name);}

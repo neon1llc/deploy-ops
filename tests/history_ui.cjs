@@ -3,6 +3,7 @@
 
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const document = {body: {}, activeElement: null};
+// Minimal element stand-in for the history controls
 class Node {
   // Retain native values and observe meaningful status writes
   constructor() { this.value = ''; this.disabled = false; this.options = [{value: ''}]; this.writes = 0; }
@@ -26,6 +27,7 @@ const context = vm.createContext({element, document, token: 'session-A', URLSear
   releaseRows: records => rendered.push(records.map(row => row.id)),
   api: url => new Promise((resolve, reject) => requests.push({url, resolve, reject}))});
 vm.runInContext(fs.readFileSync('src/deploy_ops/ui/history.js', 'utf8'), context);
+// Fake history pages, and a helper that submits a filter and returns its refresh
 const page = (id, more = false) => ({releases: [{id}], total: 1, has_more: more,
   cursor: id + '-root', next_cursor: more ? id + '-older' : null, outcomes: ['failed', 'succeeded']});
 const apply = query => {element('history-query').value = query; element('history-filters').onsubmit({preventDefault() {}}); return runs.at(-1);};

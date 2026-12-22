@@ -58,12 +58,14 @@ resource "aws_iam_role" "workflow" {
   })
 }
 
+# The reviewed permissions document is the role's only inline policy
 resource "aws_iam_role_policy" "scope" {
   name   = "reviewed-deployment-scope"
   role   = aws_iam_role.workflow.id
   policy = var.permissions_json
 }
 
+# The workflow assumes this role through GitHub OIDC
 output "role_arn" {
   value = aws_iam_role.workflow.arn
 }

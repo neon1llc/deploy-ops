@@ -5,6 +5,7 @@ const signatureDrafts = new Map();
 let signatureVerificationBusy = false;
 
 
+// Builds the per-component signature panel; drafts survive redraws and late results are bound to their request
 function signatureControls(area, release, component, prepared, expanded) {
   const identity = release + ":" + component;
   if (!signatureDrafts.has(identity)) signatureDrafts.set(identity, {file: "", key: "", bundle: "", pin: "", path: "", timeout: "60",
@@ -28,6 +29,7 @@ function signatureControls(area, release, component, prepared, expanded) {
   searchForm.append(query, search); finder.append(searchForm); panel.append(finder);
 
   const form = document.createElement("form"); form.method = "post";
+  // One labelled text or number input appended to the verification form
   function field(label, type, key, value, required = true) {
     const row = document.createElement("div"); row.className = "field";
     const title = text(row, "label", label); title.htmlFor = prefix + "-" + key;
@@ -51,14 +53,17 @@ function signatureControls(area, release, component, prepared, expanded) {
   text(form, "p", "Use absolute or ~/ local paths. Verification creates a new directory containing a bounded copy of the selected file, public key and bundle. Nothing is uploaded automatically. A key-file fingerprint prevents an unexpected byte change; it does not establish who should be trusted.");
   const status = document.createElement("p"); status.setAttribute("role", "status"); status.textContent = draft.status;
   if (draft.error) status.className = "error";
+  // Copy typed values into the draft so a redraw keeps them
   function retain() {
     Object.assign(draft, {file: file.value, key: key.value, bundle: bundle.value, pin: pin.value, path: path.value, timeout: timeout.value});
   }
   for (const input of [file, key, bundle, pin, path, timeout]) input.addEventListener("input", retain);
+  // Refresh only the still-selected release
   async function redraw() {
     if (selected === release && token) { detailKey = ""; await show(release); }
   }
   const buttons = [];
+  // A form button that is disabled while a check runs
   function action(label, handler, submit = false) {
     const node = document.createElement("button"); node.type = submit ? "submit" : "button";
     node.textContent = label; node.dataset.key = prefix + "-" + buttons.length; node.disabled = draft.busy;
@@ -125,6 +130,7 @@ function signatureControls(area, release, component, prepared, expanded) {
   });
   action("Verify selected frozen file", null, true);
 
+  // Verifies the selected file, or reads back a saved report when inspecting; one check runs at a time
   async function run(inspecting) {
     retain();
     if (draft.busy || signatureVerificationBusy) { draft.status = "Another signature observation is still running. Inspect its result before retrying."; await redraw(); return; }

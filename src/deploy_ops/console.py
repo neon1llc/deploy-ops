@@ -93,12 +93,14 @@ class RolloutInput(BaseModel):
     note: str = Field(default='', max_length=500)
 
 
+# Names the release component and the private folder holding a saved signature report
 class SignatureInspectionInput(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     component: str = Field(min_length=1, max_length=48)
     output_directory: str = Field(min_length=1, max_length=4096)
 
 
+# Adds the release file, public key and bundle to check, with an optional pinned key hash
 class SignatureInput(SignatureInspectionInput):
     selected_file: str = Field(min_length=1, max_length=2048)
     key_file: str = Field(min_length=1, max_length=4096)
@@ -107,6 +109,7 @@ class SignatureInput(SignatureInspectionInput):
     timeout_seconds: int = Field(default=60, ge=10, le=300)
 
 
+# A local public key file to describe before verification
 class KeyInput(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     key_file: str = Field(min_length=1, max_length=4096)
@@ -360,24 +363,28 @@ def create_app(engine, token: str, port: int = 8765) -> FastAPI:
         return Path(value)
 
 
+    # Signature verification choices the browser offers
     @app.get('/api/signatures/options', dependencies=[Depends(operator)])
     def signature_options():
         from .delivery import signatures
         return signatures.options()
 
 
+    # Fingerprint of a chosen local public key, so the operator can compare it before trusting it
     @app.post('/api/signatures/key-info', dependencies=[Depends(operator)])
     def signature_key(body: KeyInput):
         from .delivery import signatures
         return signatures.key_info(signature_path(body.key_file))
 
 
+    # One page of a release component's files, filtered by query, to pick the signed file
     @app.get('/api/releases/{identifier}/signatures/files', dependencies=[Depends(operator)])
     def signature_files(identifier: str, component: str, query: str = '', offset: int = 0, limit: int = 100):
         from .delivery import signatures
         return signatures.files(engine.state, identifier, component, query, offset, limit)
 
 
+    # Verifies the chosen file against its key and bundle and writes the report to the output folder
     @app.post('/api/releases/{identifier}/signatures/verify', dependencies=[Depends(operator)])
     def signature_verify(identifier: str, body: SignatureInput):
         from .delivery import signatures
@@ -387,6 +394,7 @@ def create_app(engine, token: str, port: int = 8765) -> FastAPI:
                                  signature_path(body.output_directory), profile, engine.path.parent)
 
 
+    # Reads a saved signature report back, refusing one made for another release or component
     @app.post('/api/releases/{identifier}/signatures/inspect', dependencies=[Depends(operator)])
     def signature_inspect(identifier: str, body: SignatureInspectionInput):
         from .delivery import signatures
@@ -396,6 +404,7 @@ def create_app(engine, token: str, port: int = 8765) -> FastAPI:
         return result
 
 
+    # Collects artifact evidence into a private folder, or inspects a saved report for the same release
     @app.post('/api/releases/{identifier}/artifacts/{action}', dependencies=[Depends(operator)])
     def artifact_collect(identifier: str, action: str, body: ArtifactInput):
         from .delivery import artifacts
@@ -612,6 +621,7 @@ def create_app(engine, token: str, port: int = 8765) -> FastAPI:
         return inspect(location(selected), capture_id)
 
 
+    # Every recorded release, for the release list
     @app.get("/api/releases", dependencies=[Depends(operator)])
     def releases():
         return engine.ledger.list()

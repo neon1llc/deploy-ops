@@ -54,6 +54,7 @@ function artifactControls(area, release, component, expanded) {
   async function redraw() {
     if (selected === release && token) { detailKey = ""; await show(release); }
   }
+  // A form button that is disabled while collection runs
   const buttons = [];
   function action(label, handler, submit = false) {
     const node = document.createElement("button"); node.type = submit ? "submit" : "button";

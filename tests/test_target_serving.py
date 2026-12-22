@@ -17,6 +17,7 @@ from deploy_ops.delivery.serving import Sessions
 from deploy_ops.errors import Refused
 
 
+# A finished development release in a fresh workspace
 @pytest.fixture
 def deployed(tmp_path):
     engine = Engine(create(tmp_path / 'workspace'))
