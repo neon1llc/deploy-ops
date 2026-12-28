@@ -6,6 +6,10 @@ DeployOps releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0
 
 ### Added
 - CI runs the checks, tests, and demo on Linux and macOS, and installs the built wheel with pipx to run the demo from it. On macOS runners the test step doesn't fail the job, because a few timing-dependent tests fail there intermittently.
+- Dependabot proposes updates for the workflow actions, the Python pins, and the CDK example monthly.
+
+### Changed
+- SECURITY.md points to GitHub private reporting, which is now on.
 
 ### Fixed
 - The isolated console's status read active workers after request status, so a request could show as idle while still running. It now reads active workers first.
