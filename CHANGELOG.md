@@ -9,6 +9,7 @@ DeployOps releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0
 - Dependabot proposes updates for the workflow actions, the Python pins, and the CDK example monthly.
 
 ### Changed
+- Chore: everyday changes run one macOS job; the full macOS set runs before a release.
 - SECURITY.md points to GitHub private reporting, which is now on.
 
 ### Fixed

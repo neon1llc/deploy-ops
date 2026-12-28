@@ -5,16 +5,46 @@
 name: Check
 on:
   push:
+    branches: [main]
   pull_request:
 
 # Repository reads are sufficient for this local qualification job
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its older checks. Pushes to main are never cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Exercise both supported Python versions on Linux and macOS with the same checks
 # Windows is unsupported and untested, so it is not in the matrix
 jobs:
+  # Every change runs one macOS job, because hosted macOS runners are scarce. A change whose newest changelog
+  # version has no tag yet is a release, and runs every combination
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.scope.outputs.skip }}
+      skip_install: ${{ steps.scope.outputs.skip_install }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: scope
+        env:
+          SKIP: '[{"os":"macos-latest","python":"3.11"}]'
+          SKIP_INSTALL: '[{"os":"macos-latest"}]'
+        run: |
+          v=$(awk '/^##+ v[0-9]/{print $2; exit}' CHANGELOG.md)
+          tag=$(git ls-remote --tags origin "refs/tags/$v")
+          if [ -z "$tag" ]; then SKIP='[]'; SKIP_INSTALL='[]'; fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          echo "skip_install=$SKIP_INSTALL" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: scope
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -22,6 +52,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python: ["3.11", "3.13"]
+        exclude: ${{ fromJSON(needs.scope.outputs.skip) }}
     steps:
       # Pin checkout and keep Git credentials out of the working tree
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -49,12 +80,14 @@ jobs:
 
   # Install the built wheel with pipx, as the README describes, and run the demo from it
   install:
+    needs: scope
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        exclude: ${{ fromJSON(needs.scope.outputs.skip_install) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
