@@ -30,6 +30,6 @@ Slack approval identity is checked by workspace, app, and configured member mapp
 
 ## Reporting and response
 
-Report a suspected issue privately to the maintainer. GitHub private reporting isn't enabled on this repository yet, so don't assume it exists. Include the version, affected path, reproduction, and expected boundary, and leave out live credentials.
+Report a suspected issue privately with GitHub's "Report a vulnerability" button on this repository, or email <security@neon1.tech>. Don't open a public issue. I reply within a few days. Include the version, affected path, reproduction, and expected boundary, and leave out live credentials.
 
 If you suspect a compromise, stop affected workers, revoke grants, remove provider trust where appropriate, and inspect CloudTrail or the provider's audit system before replaying a release. Provider-side cleanup needs its own authorization.
