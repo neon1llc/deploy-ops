@@ -1,0 +1,27 @@
+# .github/workflows/conventions.yml - Counts code convention misses and shows them on the run. Reports only: it never fails a change.
+
+name: conventions
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push replaces the older count
+concurrency:
+  group: conventions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The rules and their settings live in neon1llc/.github, conventions/
+      - uses: neon1llc/.github/conventions@6823a9225c64d55dcf44633e3b7ab1a4f7f130b6 # v0.1.0
