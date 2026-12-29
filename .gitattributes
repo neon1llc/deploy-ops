@@ -1,0 +1,2 @@
+# .gitattributes - Text is stored and checked out with LF everywhere.
+* text=auto eol=lf

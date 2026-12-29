@@ -1,0 +1,29 @@
+# .github/workflows/conventions.yml - Counts code convention misses. Fails when a count rises above .conventions.json.
+
+name: conventions
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push replaces the older count
+concurrency:
+  group: conventions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The rules and their settings live in neon1llc/.github, conventions/
+      - uses: neon1llc/.github/conventions@87405d50aaa982268f84c4a5b5126ffdd544306d # v0.2.0
+        with:
+          strict: "true"

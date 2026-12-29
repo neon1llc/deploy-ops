@@ -1,4 +1,4 @@
-# Dependabot: keeps the workflow actions, the Python pins, and the CDK example current, one grouped pull request a month
+# .github/dependabot.yml - Keeps the workflow actions, the Python pins, and the CDK example current, one grouped pull request a month
 # for each. A new version waits a week before it is proposed, long enough for a bad release to be pulled.
 # Security updates never wait
 version: 2

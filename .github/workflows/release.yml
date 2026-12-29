@@ -1,3 +1,5 @@
+# .github/workflows/release.yml - Tags and releases each new version in the changelog.
+
 name: release
 
 # Every version in CHANGELOG.md gets an annotated tag. An entry may name the commit it was built from in a
