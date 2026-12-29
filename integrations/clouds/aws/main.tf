@@ -67,5 +67,6 @@ resource "aws_iam_role_policy" "scope" {
 
 # The workflow assumes this role through GitHub OIDC
 output "role_arn" {
-  value = aws_iam_role.workflow.arn
+  description = "Role the workflow assumes"
+  value       = aws_iam_role.workflow.arn
 }

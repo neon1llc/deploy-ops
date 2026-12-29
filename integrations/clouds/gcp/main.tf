@@ -96,5 +96,6 @@ resource "google_service_account_iam_member" "workflow" {
 
 # The provider name the workflow passes to Google authentication
 output "workload_identity_provider" {
-  value = google_iam_workload_identity_pool_provider.github.name
+  description = "Full name of the identity provider the workflow signs in with"
+  value       = google_iam_workload_identity_pool_provider.github.name
 }
