@@ -24,6 +24,6 @@ jobs:
         with:
           persist-credentials: false
       # The rules and their settings live in neon1llc/.github, conventions/
-      - uses: neon1llc/.github/conventions@90bf333acf8c84166df9e11caef35480efa915a0 # v0.3.0
+      - uses: neon1llc/.github/conventions@aa0297fa95c30140c5d89af00e7a7cda8866401c # v0.3.1
         with:
           strict: "true"
