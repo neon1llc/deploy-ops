@@ -1,11 +1,13 @@
 # src/deploy_ops/delivery/paging_providers.py - Send bounded native paging requests without retaining secrets.
 
 
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 import hashlib
 import hmac
 import http.client
-import ipaddress
 import io
+import ipaddress
 import json
 import os
 import queue
@@ -14,14 +16,11 @@ import socket
 import ssl
 import threading
 import time
-import uuid
-from email.utils import parsedate_to_datetime
-from datetime import datetime
 from urllib.parse import urlsplit
+import uuid
 
 from ..errors import Refused
 from .paging_config import Destination
-
 
 # Bound resolver concurrency separately from authenticated socket activity
 RESOLVERS = threading.BoundedSemaphore(4)
@@ -36,12 +35,12 @@ class DeadlineReader(io.RawIOBase):
 
 
     # Let the HTTP parser buffer bounded reads without resetting the total deadline
-    def readable(self):
+    def readable(self) -> bool:
         return True
 
 
     # Apply the remaining lifetime before every underlying socket read
-    def readinto(self, buffer):
+    def readinto(self, buffer) -> int:
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError('Paging transport deadline expired')
@@ -50,7 +49,7 @@ class DeadlineReader(io.RawIOBase):
 
 
     # Keep the native file reference alive when HTTP closes its connection before body consumption
-    def close(self):
+    def close(self) -> None:
         self.stream.close()
         super().close()
 
@@ -63,7 +62,7 @@ class DeadlineSocket:
 
 
     # Bound an entire request write by its remaining transport lifetime
-    def sendall(self, data):
+    def sendall(self, data) -> None:
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError('Paging transport deadline expired')
@@ -72,17 +71,17 @@ class DeadlineSocket:
 
 
     # Supply the native response parser with a deadline-aware buffered stream
-    def makefile(self, mode):
+    def makefile(self, mode) -> io.BufferedReader:
         return io.BufferedReader(DeadlineReader(self.sock, self.deadline))
 
 
     # Release the verified TLS socket through the connection's normal owner
-    def close(self):
+    def close(self) -> None:
         self.sock.close()
 
 
 # Resolve without letting a stalled resolver create unbounded workers or sends
-def resolve(host, port):
+def resolve(host, port) -> list[tuple]:
     if not RESOLVERS.acquire(blocking=False):
         raise TimeoutError('Paging resolver capacity reached')
     result = queue.Queue(maxsize=1)
@@ -108,7 +107,7 @@ def resolve(host, port):
 
 
 # Read only the explicitly scoped worker reference at the transport boundary
-def credential(reference):
+def credential(reference) -> str:
     value = os.environ.get(reference, '') if reference else ''
     if reference and not value:
         raise Refused('A required paging environment reference is unavailable', 422)
@@ -116,7 +115,7 @@ def credential(reference):
 
 
 # Read one integration credential for both its identity check and eventual transmission
-def integration_credential(destination):
+def integration_credential(destination) -> str:
     reference = destination.endpoint_env if destination.provider == 'grafana-cloud-irm' else destination.key_env
     value = credential(reference)
     if destination.provider == 'grafana-cloud-irm':
@@ -125,13 +124,13 @@ def integration_credential(destination):
 
 
 # Bind Grafana's secret integration URL while allowing its optional account token to rotate
-def integration_identity(settings):
+def integration_identity(settings) -> str:
     value = integration_credential(Destination.model_validate(settings))
     return hashlib.sha256(value.encode()).hexdigest() if value else ''
 
 
 # Accept only the documented hosted formatted-webhook route without returning its secret URL
-def grafana_endpoint(value):
+def grafana_endpoint(value) -> str:
     try:
         parsed = urlsplit(value)
         valid = (parsed.scheme == 'https' and parsed.port in (None, 443) and not parsed.username
@@ -146,7 +145,7 @@ def grafana_endpoint(value):
 
 
 # Reject metadata, redirects and DNS rebinding before opening an authenticated connection
-def request(url, body, headers, networks, method='POST'):
+def request(url, body, headers, networks, method='POST') -> tuple[int, dict, bytes]:
     if method not in ('POST', 'GET'):
         raise Refused('Unsupported paging HTTP method', 422)
     try:
@@ -211,7 +210,7 @@ def request(url, body, headers, networks, method='POST'):
 
 
 # Classify provider acceptance separately from human response or remote readback
-def send(settings, payload, action, dedup, identity='', transport=None):
+def send(settings, payload, action, dedup, identity='', transport=None) -> dict:
     destination = Destination.model_validate(settings)
     transport = transport or request
     headers = {'Content-Type': 'application/json'}
@@ -357,12 +356,12 @@ def send(settings, payload, action, dedup, identity='', transport=None):
 
 
 # Remote IDs are opaque provider references and must never inject another HTTP path
-def valid_remote_id(value):
+def valid_remote_id(value) -> bool:
     return isinstance(value, str) and re.fullmatch(r'[0-9]{1,32}', value) is not None
 
 
 # Retain only the incident identity and lifecycle facts, never included monitors or response bodies
-def better_stack_response(response, expected_id=''):
+def better_stack_response(response, expected_id='') -> dict | None:
     data = response.get('data') if isinstance(response, dict) else None
     if (not isinstance(data, dict) or data.get('type') != 'incident'
             or not valid_remote_id(data.get('id')) or (expected_id and data['id'] != expected_id)):
@@ -389,7 +388,7 @@ def better_stack_response(response, expected_id=''):
 
 
 # Read one saved incident without sending another lifecycle transition or acquiring a new identity
-def read_remote(settings, remote_id, identity, transport=None):
+def read_remote(settings, remote_id, identity, transport=None) -> dict:
     destination = Destination.model_validate(settings)
     if destination.provider != 'better-stack' or not valid_remote_id(remote_id):
         raise Refused('Remote status requires a saved Better Stack incident ID', 422)

@@ -1,14 +1,14 @@
 # delivery/artifacts.py - Collect explicit native observations of exact retained artifact bytes without changing release policy.
 
 
+from datetime import datetime
 import hashlib
 import json
+from pathlib import Path
 import re
 import time
-import uuid
-from datetime import datetime
-from pathlib import Path
 from typing import Literal
+import uuid
 
 from pydantic import Field, ValidationError
 
@@ -84,7 +84,7 @@ class Report(Public):
 
 
 # Suggest a new private directory without creating it or starting a native tool
-def options():
+def options() -> dict:
     stamp = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:8]
     return {'output_directory': str(Path.home() / '.local/share/deploy-ops/artifact-evidence' / stamp),
             'profile': Profile().model_dump(), 'supported_subjects': ['retained-static-tree'],
@@ -93,7 +93,7 @@ def options():
 
 
 # Authenticate the frozen artifact independently of current configuration, source or deployed pointer
-def subject(state, release_id, component, *, selected_file=None, include_files=False):
+def subject(state, release_id, component, *, selected_file=None, include_files=False) -> tuple:
     try:
         if not re.fullmatch(r'[0-9a-f]{32}', release_id) or not re.fullmatch(r'[a-z][a-z0-9-]{0,47}', component):
             raise Refused('Choose an exact release and registered component name', 422)
@@ -129,7 +129,7 @@ def subject(state, release_id, component, *, selected_file=None, include_files=F
 
 
 # Parse native timestamps without treating missing or future database metadata as fresh
-def timestamp(value):
+def timestamp(value) -> int | None:
     try:
         parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
         return int(parsed.timestamp()) if parsed.tzinfo is not None else None
@@ -138,7 +138,7 @@ def timestamp(value):
 
 
 # Count inventory types rather than mislabeling CycloneDX file entries as software packages
-def inventory_summary(data):
+def inventory_summary(data) -> dict:
     if (data.get('bomFormat') != 'CycloneDX' or data.get('specVersion') not in {'1.4', '1.5', '1.6', '1.7'}
             or not isinstance(data.get('components', []), list)):
         raise ValueError('unsupported inventory')
@@ -153,7 +153,7 @@ def inventory_summary(data):
 
 
 # Retain vulnerability counts and coverage facts without exporting native package paths or messages
-def vulnerability_summary(data):
+def vulnerability_summary(data) -> dict:
     results = data.get('Results', [])
     if data.get('SchemaVersion') != 2 or not isinstance(results, list):
         raise ValueError('unsupported vulnerability report')
@@ -170,7 +170,7 @@ def vulnerability_summary(data):
 
 
 # Run fixed native commands with private configuration and no source, operator, cloud or registry credentials
-def measure(process, target, out, profile, kind):
+def measure(process, target, out, profile, kind) -> Check:
     tool = 'syft' if kind == 'inventory' else 'trivy'
     wanted = profile.inventory if kind == 'inventory' else profile.vulnerabilities
     if not wanted:
@@ -218,7 +218,7 @@ def measure(process, target, out, profile, kind):
 
 
 # Share new private evidence-directory admission without overwriting current work or imported state
-def new_output(state, out, target, workspace=None):
+def new_output(state, out, target, workspace=None) -> Path:
     state, out = location(state), location(out)
     if (out.exists() or out.is_relative_to(state) or target.is_relative_to(out)
             or (workspace is not None and out.is_relative_to(location(workspace)))):
@@ -229,7 +229,7 @@ def new_output(state, out, target, workspace=None):
 
 
 # Collect a truthful bounded observation without modifying immutable evidence or release/authority state
-def collect(state: Path, release_id: str, component: str, out: Path, profile: Profile, workspace: Path | None = None):
+def collect(state: Path, release_id: str, component: str, out: Path, profile: Profile, workspace: Path | None = None) -> dict:
     if not profile.inventory and not profile.vulnerabilities:
         raise Refused('Select package inventory or vulnerability observation', 422)
     if profile.allow_network and not profile.vulnerabilities:
@@ -264,7 +264,7 @@ def collect(state: Path, release_id: str, component: str, out: Path, profile: Pr
 
 
 # Validate the completed report and bound raw bytes without tools, paths from the report or authority bootstrap
-def inspect(directory: Path):
+def inspect(directory: Path) -> dict:
     directory = location(directory)
     try:
         raw = json.loads(read_regular(directory / 'report.json', MAX_REPORT))

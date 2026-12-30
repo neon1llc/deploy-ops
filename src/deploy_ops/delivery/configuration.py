@@ -1,28 +1,29 @@
 # delivery/configuration.py - Edit validated workspace drafts without discarding authored TOML.
 
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import difflib
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import tempfile
 import time
-import uuid
-from contextlib import contextmanager
-from pathlib import Path
 import tomllib
+import uuid
 
-import tomlkit
 from pydantic import ValidationError
+import tomlkit
 
-from ..errors import Refused
 from ..client import private_json, sync_directory
+from ..errors import Refused
 from ..store import Store, require_writable
 from .files import read_regular
 from .ledger import Ledger
-from .spec import ADAPTERS, NAME, Build, Component, Environment, Repository, Workspace
 from .options import FORM_MODELS, LOCAL_MODELS, form
+from .spec import ADAPTERS, NAME, Build, Component, Environment, Repository, Workspace
 
 # Guided edits expose only fields owned by the workspace rather than controller authority
 FIELDS = {
@@ -218,7 +219,7 @@ def creation_forms(forms: dict) -> dict:
 
 
 # Validate guided local settings without changing native cloud forms or executing code
-def local_addition(workspace: Workspace, name: str):
+def local_addition(workspace: Workspace, name: str) -> None:
     for environment_name, environment in workspace.environments.items():
         component = workspace.component(name, environment_name)
         if component.adapter not in LOCAL_MODELS:
@@ -323,7 +324,7 @@ def validate(source: str, current: str) -> dict:
 
 # Exclude workspace writers across CLI and console without constructing execution authority
 @contextmanager
-def workspace_lock(state):
+def workspace_lock(state) -> Iterator[int]:
     import fcntl
     require_writable(state / 'state.db')
     descriptor = os.open(state / "workspace.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -342,7 +343,7 @@ def workspace_lock(state):
 
 
 # Require explicit interruption reconciliation before another Save, release or retirement preparation
-def require_saved(project, state):
+def require_saved(project, state) -> None:
     intent = state / 'workspace-save.json'
     if intent.exists() or intent.is_symlink():
         raise Refused('An interrupted configuration Save needs inspection and reconciliation before preparing work')
@@ -353,7 +354,7 @@ def require_saved(project, state):
 
 # Share the same guard with all cooperative configuration and release writers
 @contextmanager
-def boundary(engine):
+def boundary(engine) -> Iterator[int]:
     with workspace_lock(engine.state) as descriptor:
         require_saved(engine.path, engine.state)
         yield descriptor
@@ -384,7 +385,7 @@ def _backup(path, source):
 
 
 # Inspect exact before/draft/current identities and the existing audit without loading a workspace
-def save_recovery(project, state, *, locked=False):
+def save_recovery(project, state, *, locked=False) -> dict:
     project, state = project.resolve(), state.resolve()
     store = Ledger.open_existing(state).store
     path = state / 'workspace-save.json'
@@ -452,7 +453,7 @@ def save_recovery(project, state, *, locked=False):
 
 
 # Reconcile an observed current file, without restoring over external edits or inventing an old audit commit
-def reconcile_save(project, state, operation_id, expected_hash, note):
+def reconcile_save(project, state, operation_id, expected_hash, note) -> dict:
     project, state = project.resolve(), state.resolve()
     if not re.fullmatch(r'[0-9a-f]{32}', operation_id) or not re.fullmatch(r'[0-9a-f]{64}', expected_hash) or not 10 <= len(note.strip()) <= 500:
         raise Refused('Choose an exact Save operation, current source hash and inspection note of 10–500 characters', 422)

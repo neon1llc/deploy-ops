@@ -15,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+from typing import Never
 import uuid
 
 from .config import Policy, ReceiptPolicy, Settings, Target, canonical, fingerprint
@@ -22,7 +23,7 @@ from .delivery.access import private_file
 from .delivery.files import native_tool, private_directory
 from .delivery.gate import LocalGate
 from .errors import Refused
-from .isolated_recipe import HELPER, IsolatedGrant, VERSIONS
+from .isolated_recipe import HELPER, VERSIONS, IsolatedGrant
 from .models import Claim, Completion, Decision, IsolatedPacket, Proposal, Resolution, Source
 from .receipts import extract_state
 from .runner import _stop
@@ -46,7 +47,7 @@ def load_grant(path: Path, allow_expired: bool = False) -> IsolatedGrant:
 # Keep executable and lock files owned by the operator and outside source control
 class NativeBroker:
     # Reuse a short private native CLI home for each impersonation
-    def token(self, grant: IsolatedGrant, account: str, heartbeat):
+    def token(self, grant: IsolatedGrant, account: str, heartbeat) -> str:
         heartbeat()
         key = private_file(grant.credentials_file)
         try:
@@ -101,7 +102,7 @@ class LimaRunner:
         self.grant = grant
 
     # Require a running dedicated VM with no host mount or agent forwarding
-    def verify(self):
+    def verify(self) -> None:
         grant = self.grant
         try:
             raw = subprocess.run([native_tool(grant.limactl), "list", grant.vm, "--json"], capture_output=True,
@@ -220,7 +221,7 @@ class IsolatedRoute:
         self.ledger = Ledger(self.controller.store)
 
     # Return only public recipe and controller records without operator file references
-    def status(self):
+    def status(self) -> dict:
         available, reason = True, "Grant is current; native runtime and cloud access are checked during execution"
         try:
             self.current()
@@ -266,14 +267,14 @@ class IsolatedRoute:
                 "requests": requests, "active": [], "destroy_supported": False}
 
     # Reject application and unrelated controller IDs at infrastructure entry points
-    def request(self, request_id):
+    def request(self, request_id) -> dict:
         request = self.controller.get(request_id)
         if request["manifest"]["target"] not in {self.plan_target, self.apply_target}:
             raise Refused("Request does not belong to this isolated infrastructure registration", 403)
         return request
 
     # Record an inspected failure without renewing authority or reviving an invalidated receipt
-    def reconcile(self, request_id: str, digest: str, note: str):
+    def reconcile(self, request_id: str, digest: str, note: str) -> dict:
         request = self.request(request_id)
         if request["digest"] != digest:
             raise Refused("Reconciliation digest differs from the retained request")
@@ -287,7 +288,7 @@ class IsolatedRoute:
             self.ledger.unlock(scope, request_id)
 
     # Preserve safe worker refusal evidence in the existing audit owner
-    def failed(self, request_id, error):
+    def failed(self, request_id, error) -> None:
         reason = str(error) if isinstance(error, Refused) else "Isolated worker failed; inspect the operator setup privately"
         with self.controller.store.transaction() as connection:
             self.controller.store.event(connection, self.controller.now(), "local-operator",
@@ -310,7 +311,7 @@ class IsolatedRoute:
             raise Refused("Isolated receipt consumption requires one unbuilt nonproduction Cloud Run application", 403)
 
     # Construct explicit local identities without manufacturing verified workflow claims
-    def target(self, engine: str, planning=False):
+    def target(self, engine: str, planning=False) -> Target:
         grant = self.grant
         accounts = (grant.app_planner_service_account, grant.app_executor_service_account) if engine == "delivery" else (
             grant.planner_service_account, grant.planner_service_account if planning else grant.executor_service_account)
@@ -326,7 +327,7 @@ class IsolatedRoute:
             delivery_digest=grant.workspace_digest if engine == "delivery" else None)
 
     # Reload the grant and provider lock before every credential or authority boundary
-    def current(self):
+    def current(self) -> bytes:
         grant = load_grant(self.path)
         if grant != self.grant:
             raise Refused("Isolated grant changed; prepare fresh evidence", 403)
@@ -336,7 +337,7 @@ class IsolatedRoute:
         return lock
 
     # Keep operator identity visibly local while retaining the complete packet digest in target policy
-    def source(self, target: str, run: str, planning=False):
+    def source(self, target: str, run: str, planning=False) -> Source:
         configured = self.controller.target(target)
         return Source(kind="local", repository=configured.repository,
             ref=configured.ref, sha=self.grant.packet_digest[:40], actor="local-operator", actor_id="local",
@@ -345,7 +346,7 @@ class IsolatedRoute:
             subject="local-operator")
 
     # Make credentialless planning authorization concrete before any native command starts
-    def prepare(self):
+    def prepare(self) -> dict:
         self.current()
         return self.controller.submit(Proposal(target=self.plan_target, engine="manifest", tool_version="isolated-v1",
             artifact_digest=self.grant.packet_digest,
@@ -356,17 +357,17 @@ class IsolatedRoute:
             "findings": []}), self.source(self.plan_target, uuid.uuid4().hex, planning=True))
 
     # Bind the operator decision to the exact displayed request digest
-    def approve(self, request_id: str, digest: str):
+    def approve(self, request_id: str, digest: str) -> dict:
         return self.decide(request_id, Decision(digest=digest, decision='approve'))
 
     # Fresh authority checks current registration; withdrawing unstarted authority remains available
-    def decide(self, request_id: str, decision: Decision):
+    def decide(self, request_id: str, decision: Decision) -> dict:
         if decision.decision == 'approve':
             self.current()
         return self.controller.decide(request_id, decision, 'local-operator')
 
     # Build a fixed guest packet only from the current operator-owned recipe
-    def packet(self, stage: str, deadline: int):
+    def packet(self, stage: str, deadline: int) -> dict:
         return {"stage": stage, "engine": self.grant.engine,
             "module": base64.b64encode(self.grant.module_bytes()).decode(),
             "lock": base64.b64encode(self.current()).decode(), "lock_digest": self.grant.lock_digest,
@@ -376,7 +377,7 @@ class IsolatedRoute:
             "deadline": min(deadline, self.grant.expires_at, int(time.time()) + 900)}
 
     # Claim one exact approval and supervise the chosen planning or apply identity
-    def execute(self, request_id: str):
+    def execute(self, request_id: str) -> dict:
         scope = 'isolated:' + request_id
         self.ledger.lock(scope, request_id)
         try:
@@ -462,14 +463,14 @@ class IsolatedGate(LocalGate):
         self.spec = spec
 
     # Keep application source provenance local and bound to its frozen snapshot
-    def source(self, release, environment):
+    def source(self, release, environment) -> Source:
         from .delivery.gate import target_name
         target = target_name(self.spec.name, self.route.grant.environment, self.route.grant.app_component)
         source = self.route.source(target, release["id"])
         return source.model_copy(update={"sha": release["source_digest"][:40], "environment": environment})
 
     # Refresh operator scope before source preparation or any native read
-    def context(self, target):
+    def context(self, target) -> dict:
         self.route.current()
         configured = self.controller.target(target)
         if configured.engines != ["delivery"]:
@@ -478,26 +479,26 @@ class IsolatedGate(LocalGate):
                 "receipt_dependencies": configured.receipt_dependencies, "local_target": target}
 
     # Recheck grant expiry and edits before accepting an application approval
-    def approve(self, request_id, digest, decision="approve"):
+    def approve(self, request_id, digest, decision="approve") -> dict:
         return self.route.decide(request_id, Decision(digest=digest, decision=decision))
 
     # Reuse the controller's expiry, generation and unresolved-state receipt checks
-    def receipt(self, target, receipt_id):
+    def receipt(self, target, receipt_id) -> dict:
         self.context(target)
         return self.controller.output_receipt(receipt_id, target, self.route.source(target, "receipt-read"))
 
     # Satisfy the shared local gate's pre-claim and heartbeat scope checks
-    def grant(self, target):
+    def grant(self, target) -> None:
         self.route.current()
         return None
 
     # Require fresh public receipt references before approving any application write
-    def submit(self, proposal, release):
+    def submit(self, proposal, release) -> dict:
         self.context(proposal.target)
         return self.controller.submit(proposal, self.source(release, release["environment"]))
 
     # Obtain reader or writer tokens only from the corresponding registered identity
-    def credentials(self, context):
+    def credentials(self, context) -> dict:
         self.route.current()
         if context.get("request_id"):
             heartbeat = lambda: self.heartbeat(context)
@@ -510,12 +511,12 @@ class IsolatedGate(LocalGate):
                 "CLOUDSDK_CORE_PROJECT": self.route.grant.recipe.project}
 
     # Isolated cloud authority is always manual and cannot inherit local sandbox delegation
-    def delegate(self, environment, hours, uses):
+    def delegate(self, environment, hours, uses) -> Never:
         raise Refused("Isolated cloud targets do not allow unattended delegation", 403)
 
 
 # Share the same explicit action grammar between the main CLI and standalone module
-def arguments(parser):
+def arguments(parser) -> None:
     parser.add_argument("--grant", type=Path, default=os.environ.get("DEPLOY_OPS_ISOLATED_GRANT_FILE"))
     actions = parser.add_subparsers(dest="isolated_action", required=True)
     actions.add_parser("prepare")
@@ -531,7 +532,7 @@ def arguments(parser):
 
 
 # Keep infrastructure and application operations on one explicitly selected private store
-def dispatch(args):
+def dispatch(args) -> dict:
     if not args.grant or not args.state:
         raise Refused("Isolated operations need an operator grant and the shared explicit --state directory", 422)
     route = IsolatedRoute(Path(args.grant), args.state)
@@ -552,7 +553,7 @@ def dispatch(args):
 
 
 # Preserve a standalone entry point for installed isolated workers
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Operate one explicitly registered isolated GCP recipe")
     parser.add_argument("--state", type=Path, required=True)
     arguments(parser)

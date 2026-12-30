@@ -2,12 +2,12 @@
 
 
 import json
-import time
 from pathlib import Path
+import time
 
+from fastapi.testclient import TestClient
 import pytest
 import tomlkit
-from fastapi.testclient import TestClient
 
 from deploy_ops.console import create_app
 from deploy_ops.delivery.access import Grant, credentials, load_access, verify
@@ -16,7 +16,6 @@ from deploy_ops.delivery.engine import Engine
 from deploy_ops.delivery.process import Process
 from deploy_ops.delivery.spec import load
 from deploy_ops.errors import Refused
-
 
 # Synthetic identities and artifacts must never resolve to real cloud access
 ACCOUNT = "111111111111"

@@ -1,16 +1,16 @@
 # src/deploy_ops/delivery/files.py - Freeze source inputs and keep paths inside an owned workspace.
 
 
-import hashlib
 from contextlib import ExitStack
+import hashlib
 import io
 import os
+from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
 import tarfile
-from pathlib import Path
 
 from ..config import fingerprint
 from ..errors import Refused
@@ -154,7 +154,7 @@ def inside(root: Path, relative: str) -> Path:
 
 
 # Keep the existing canonical path ordering when reusing a bounded file inventory
-def tree_fingerprint(entries):
+def tree_fingerprint(entries) -> str:
     return fingerprint(sorted(entries, key=lambda item: Path(item[0]).parts))
 
 
@@ -232,7 +232,7 @@ def private_directory(path: Path) -> None:
 
 
 # Reject writable shared tools before they can consume operator credentials
-def native_tool(value: str):
+def native_tool(value: str) -> str:
     path = Path(value).resolve()
     if not path.is_file() or not os.access(path, os.X_OK):
         raise Refused("Registered native tool is not executable", 422)

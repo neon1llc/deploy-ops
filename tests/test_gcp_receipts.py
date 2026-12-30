@@ -5,15 +5,14 @@ import copy
 import json
 import subprocess
 
-import pytest
-
 from cloud_run_fixture import CloudRunFixture
-from deploy_ops.delivery.adapters import cloud_run
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+import pytest
 
 from deploy_ops.api import create_app
 from deploy_ops.config import Settings, Target, fingerprint
+from deploy_ops.delivery.adapters import cloud_run
 from deploy_ops.delivery.engine import Engine
 from deploy_ops.delivery.process import Process
 from deploy_ops.delivery.scaffold import create
@@ -23,7 +22,6 @@ from deploy_ops.models import Claim, Completion, Decision, Proposal, Resolution
 from deploy_ops.receipts import controlled_backend, extract_state, verify_backend
 from deploy_ops.service import Controller
 from deploy_ops.store import Store
-
 
 # Keep all project, identity and state values synthetic
 OUTPUTS = {"project": "fixture-project", "region": "us-central1", "name": "web",

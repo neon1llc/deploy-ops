@@ -3,15 +3,15 @@
 
 import json
 import os
+from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
 import sys
 import time
-from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops.cli import dispatch, parser
 from deploy_ops.console import create_app
@@ -20,7 +20,6 @@ from deploy_ops.delivery.engine import Engine
 from deploy_ops.delivery.scaffold import create
 from deploy_ops.errors import Refused
 from deploy_ops.store import Store
-
 
 # Interrupt the actual Save owner after selected durable boundaries, without changing global machine state
 SCRIPT = '''

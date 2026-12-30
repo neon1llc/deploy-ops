@@ -14,7 +14,6 @@ from ..files import read_regular
 from ..options import CLOUD_RUN_PROJECT, CLOUD_RUN_REGION, CLOUD_RUN_SERVICE, IMMUTABLE_IMAGE
 from .base import need
 
-
 # Use one fixed verified API origin; recorded provider names never become arbitrary URLs
 ORIGIN = 'https://run.googleapis.com/v2/'
 REVISION = 'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION'
@@ -23,7 +22,7 @@ JOURNAL = 'cloud-run-operation.json'
 
 
 # Bind every native call and retained record to an explicit project, region, service and local attempt
-def scope(context):
+def scope(context) -> dict:
     project, region, name = (need(context.options, key) for key in ('project_id', 'region', 'name'))
     if (not re.fullmatch(CLOUD_RUN_PROJECT, project)
             or not re.fullmatch(CLOUD_RUN_REGION, region)
@@ -35,7 +34,7 @@ def scope(context):
 
 
 # Validate resource names before attaching the existing credential to a fixed-origin request
-def resource(context, name):
+def resource(context, name) -> str:
     selected = scope(context)
     prefix = f"projects/{selected['project_id']}/locations/{selected['region']}/"
     if name == selected['service']:
@@ -49,7 +48,7 @@ def resource(context, name):
 
 
 # Use the supervised native credential provider without exposing its captured token to events or files
-def token(context):
+def token(context) -> str:
     value = context.process.env.get('GOOGLE_OAUTH_ACCESS_TOKEN') or context.process.env.get('CLOUDSDK_AUTH_ACCESS_TOKEN')
     if not value:
         value = context.command(['gcloud', 'auth', 'print-access-token', '--project', scope(context)['project_id'], '--quiet'], capture=True).strip()
@@ -61,7 +60,7 @@ def token(context):
 
 
 # Bound API calls and response size, with no automatic redirects, proxies or mutation retries
-def request(context, method, name, body=None, mask=None):
+def request(context, method, name, body=None, mask=None) -> dict:
     name = resource(context, name)
     context.process.heartbeat()
     credential = token(context)
@@ -91,7 +90,7 @@ def request(context, method, name, body=None, mask=None):
 
 
 # Convert native short or full revision names to the same exact service-bound identity
-def revision(context, value):
+def revision(context, value) -> str:
     service = scope(context)['service']
     if not isinstance(value, str) or not value:
         raise Refused('Cloud Run revision identity is unavailable', 409)
@@ -99,7 +98,7 @@ def revision(context, value):
 
 
 # Keep split/tagged/missing routes outside this deliberately narrow two-stage contract
-def route(context, service, observed=False):
+def route(context, service, observed=False) -> str:
     rows = service.get('trafficStatuses' if observed else 'traffic', [])
     if not rows and not observed:
         rows = [{'type': LATEST, 'percent': 100}]
@@ -116,21 +115,21 @@ def route(context, service, observed=False):
 
 
 # ProtoJSON omits default false booleans; generation and terminal readiness still require positive evidence
-def ready(service):
+def ready(service) -> bool:
     return (service.get('reconciling', False) is False and service.get('generation') is not None
             and service.get('observedGeneration') == service['generation']
             and service.get('terminalCondition', {}).get('state') == 'CONDITION_SUCCEEDED')
 
 
 # Hash preserved settings rather than placing environment values or secret references in operation records
-def template_digest(service):
+def template_digest(service) -> str:
     template = copy.deepcopy(service.get('template', {}))
     template.pop('revision', None)
     return fingerprint(template)
 
 
 # Freeze the physical service identity and concurrency token without retaining raw provider payloads
-def snapshot(context, service):
+def snapshot(context, service) -> dict:
     if (service.get('name') != scope(context)['service'] or not ready(service)
             or not isinstance(service.get('uid'), str) or not service['uid']
             or not isinstance(service.get('etag'), str) or not service['etag']):
@@ -150,7 +149,7 @@ def snapshot(context, service):
 
 
 # Read the actual immutable revision image, keeping readiness and service routing separate
-def revision_state(context, name, value):
+def revision_state(context, name, value) -> dict:
     if value.get('name') != name or value.get('service') not in {scope(context)['service'], scope(context)['name']} or not value.get('uid'):
         raise Refused('Cloud Run revision scope or physical identity is unavailable', 409)
     containers = value.get('containers', [])
@@ -168,7 +167,7 @@ def revision_state(context, name, value):
 
 
 # Review a deterministic release-bound native request before either mutation
-def prepare(context, image):
+def prepare(context, image) -> dict:
     selected = scope(context)
     service = request(context, 'GET', selected['service'])
     baseline = snapshot(context, service)
@@ -194,7 +193,7 @@ def prepare(context, image):
 
 
 # Verify the reviewed request before consulting any journal or writing to the provider
-def reviewed(context, prepared):
+def reviewed(context, prepared) -> dict:
     native = prepared.get('cloud_run_request', {})
     if (type(native.get('version')) is not int or native.get('version') != 1 or native.get('scope') != scope(context)
             or fingerprint(native) != prepared.get('request_digest') or native.get('image') != prepared.get('image')):
@@ -205,7 +204,7 @@ def reviewed(context, prepared):
 
 
 # Project only the frozen public request, never the service template or credential environment
-def review(context, prepared):
+def review(context, prepared) -> dict:
     native = reviewed(context, prepared)
     return {'service': native['scope']['service'], 'service_uid': native['baseline']['uid'],
             'image': native['image'], 'baseline_revision': native['baseline']['route'],
@@ -219,13 +218,13 @@ def review(context, prepared):
 
 
 # Reuse the existing durable journal writer without creating a competing persistence owner
-def record(context, value):
+def record(context, value) -> None:
     from .cloud import durable_record
     durable_record(context.stage.parent / JOURNAL, value)
 
 
 # Load only the selected bounded operation record; missing evidence never implies no submission
-def load(context, prepared=None):
+def load(context, prepared=None) -> dict:
     try:
         value = json.loads(read_regular(context.stage.parent / JOURNAL, 1_000_000))
         native = value['request']
@@ -249,7 +248,7 @@ def load(context, prepared=None):
 
 
 # Store only operation identity/completion/code, never raw messages or a Service response containing secrets
-def operation(context, value):
+def operation(context, value) -> dict:
     name = resource(context, value.get('name', ''))
     if '/operations/' not in name:
         raise Refused('Cloud Run did not return a scoped native operation identity', 409)
@@ -263,7 +262,7 @@ def operation(context, value):
 
 
 # Wait only the acknowledged operation while the current worker still owns execution authority
-def wait(context, name, deadline):
+def wait(context, name, deadline) -> None:
     while time.monotonic() < deadline:
         context.process.heartbeat()
         value = operation(context, request(context, 'GET', name))
@@ -276,7 +275,7 @@ def wait(context, name, deadline):
 
 
 # Read current scope, actual candidate bytes and route without authorizing another mutation
-def observe(context, value):
+def observe(context, value) -> dict:
     native = value['request']
     operations = {}
     for key in ('candidate_operation', 'traffic_operation'):
@@ -329,7 +328,7 @@ def observe(context, value):
 
 
 # Persist a safe observation while leaving the recorded write phase and controller outcome intact
-def inspect(context, prepared=None):
+def inspect(context, prepared=None) -> dict:
     value = load(context, prepared)
     result = observe(context, value)
     value['observed'], value['observed_at'] = result, int(time.time())
@@ -355,7 +354,7 @@ def inspect(context, prepared=None):
 
 
 # Admit exactly one candidate write and one conditional traffic switch for this reviewed attempt
-def apply(context, prepared):
+def apply(context, prepared) -> dict:
     native = reviewed(context, prepared)
     path = context.stage.parent / JOURNAL
     if path.exists() or path.is_symlink():

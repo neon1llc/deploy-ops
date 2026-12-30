@@ -2,15 +2,15 @@
 
 
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
+from pathlib import Path
 import re
 import threading
 import time
-import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import unquote, urlsplit
+import uuid
 
 from ..config import fingerprint
 from ..errors import Refused
@@ -108,7 +108,7 @@ class Sessions:
         return {key: handle[key] for key in ('id', 'release', 'component', 'url', 'digest', 'mode')} | {'status': state} | observed
 
     # Repeated starts read back the same listener; failures leave no phantom handle
-    def start(self, engine, release, component, port=0, mode='revision'):
+    def start(self, engine, release, component, port=0, mode='revision') -> dict:
         if mode not in ('revision', 'target'):
             raise Refused('Choose revision or target serving mode', 422)
         if (not isinstance(release, str) or not re.fullmatch(r'[0-9a-f]{32}', release)
@@ -237,12 +237,12 @@ class Sessions:
         return Handler
 
     # List only this process's bounded handles, without exposing host paths
-    def list(self):
+    def list(self) -> list[dict]:
         with self.lock:
             return [self.status(handle) for handle in self.handles.values()]
 
     # Idempotent stop never uses caller-supplied process identifiers or deletes content
-    def stop(self, identifier):
+    def stop(self, identifier) -> dict:
         with self.lock:
             handle = self.handles.pop(identifier, None)
         if handle:
@@ -252,7 +252,7 @@ class Sessions:
         return {'id': identifier, 'status': 'stopped' if handle else 'not-owned-or-stopped'}
 
     # Close only this owner's listeners during console shutdown or foreground termination
-    def close(self):
+    def close(self) -> None:
         with self.lock:
             self.closed = True
             identifiers = list(self.handles)

@@ -3,10 +3,11 @@
 
 
 import base64
+from collections.abc import Iterator
 import contextlib
 import fcntl
-import hashlib
 import grp
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -38,13 +39,13 @@ class NativeFailure(RuntimeError):
 
 
 # Fail with a public reason without including provider output or tokens
-def require(condition, reason):
+def require(condition, reason) -> None:
     if not condition:
         raise RuntimeError(reason)
 
 
 # Reject worker-writable executable paths and follow only root-owned tool links
-def trusted_file(path, digest=None):
+def trusted_file(path, digest=None) -> None:
     path = Path(path)
     resolved = path.resolve()
     for item in (path, *path.parents, resolved, *resolved.parents):
@@ -57,20 +58,20 @@ def trusted_file(path, digest=None):
 
 
 # Bound each host message before parsing it
-def message(stream):
+def message(stream) -> dict:
     line = stream.readline(LIMIT + 1)
     require(line and len(line) <= LIMIT, "Missing or oversized host message")
     return json.loads(line)
 
 
 # Keep protocol output separate from native tool diagnostics
-def emit(value):
+def emit(value) -> None:
     sys.stdout.write(json.dumps(value, separators=(",", ":")) + "\n")
     sys.stdout.flush()
 
 
 # Stop descendants even when the native parent has already exited
-def stop(process):
+def stop(process) -> None:
     with contextlib.suppress(ProcessLookupError):
         os.killpg(process.pid, signal.SIGTERM)
     with contextlib.suppress(subprocess.TimeoutExpired):
@@ -81,7 +82,7 @@ def stop(process):
 
 
 # Supervise one process group while host heartbeats remain current
-def run(command, directory, environment, uid, gid, authority):
+def run(command, directory, environment, uid, gid, authority) -> bytes:
     authority()
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         process = subprocess.Popen(command, cwd=directory, env=environment, stdin=subprocess.DEVNULL,
@@ -103,7 +104,7 @@ def run(command, directory, environment, uid, gid, authority):
 
 
 # Verify the controller-owned backend after native initialization
-def backend(directory, expected):
+def backend(directory, expected) -> None:
     data = json.loads((directory / ".terraform/terraform.tfstate").read_text())
     require(data.get("version") == 3 and data["backend"]["type"] == "gcs", "Unexpected backend format")
     values = data["backend"]["config"]
@@ -115,7 +116,7 @@ def backend(directory, expected):
 
 # Prepare immutable source and a private writable native working directory
 @contextlib.contextmanager
-def staged(packet, account):
+def staged(packet, account) -> Iterator[tuple[Path, Path, Path, Path, Path]]:
     with tempfile.TemporaryDirectory(prefix="deploy-ops-isolated-", dir="/var/tmp") as temporary:
         root = Path(temporary)
         root.chmod(0o711)
@@ -151,7 +152,7 @@ def staged(packet, account):
 
 
 # Give every operation a new identity so earlier build processes cannot inspect its credentials
-def worker_identity():
+def worker_identity() -> SimpleNamespace:
     occupied = set()
     for entry in Path("/proc").iterdir():
         if entry.name.isdigit():
@@ -175,7 +176,7 @@ def worker_identity():
 
 
 # Refuse host-sharing and privileged workers before accepting a temporary token
-def preflight(packet):
+def preflight(packet) -> tuple[str, SimpleNamespace]:
     require(sys.platform == "linux" and os.geteuid() == 0, "Use the installed root-owned Linux guest helper")
     trusted_file(Path(__file__), packet["helper_digest"])
     mounts = Path("/proc/self/mountinfo").read_text()
@@ -196,7 +197,7 @@ def preflight(packet):
 
 
 # Accept host authority on one channel and terminate on silence or disconnection
-def execute(packet, token, stream, binary, account):
+def execute(packet, token, stream, binary, account) -> dict:
     updates = queue.Queue()
 
     # A reader thread notices EOF while the native provider is blocked on a cloud request
@@ -246,7 +247,7 @@ def execute(packet, token, stream, binary, account):
 
 # Serialize helpers while reserving ephemeral identities and holding temporary credentials
 @contextlib.contextmanager
-def exclusive():
+def exclusive() -> Iterator[None]:
     require(os.geteuid() == 0, "Guest supervisor requires root")
     descriptor = os.open("/run/deploy-ops-isolated.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     try:
@@ -259,7 +260,7 @@ def exclusive():
 
 
 # Expose only a fixed protocol; no shell commands or arbitrary filenames are accepted
-def main():
+def main() -> int:
     try:
         with exclusive():
             packet = message(sys.stdin.buffer)

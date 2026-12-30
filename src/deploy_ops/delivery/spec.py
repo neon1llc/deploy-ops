@@ -1,10 +1,10 @@
 # src/deploy_ops/delivery/spec.py - Describe repositories, environments, and dependency-aware releases.
 
 
+from pathlib import Path
 import re
 import tomllib
-from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -35,7 +35,7 @@ class Repository(Record):
 
     # Prevent a Git revision from becoming a command option
     @model_validator(mode="after")
-    def safe_revision(self):
+    def safe_revision(self) -> Self:
         if not self.revision or self.revision.startswith("-") or "\x00" in self.revision:
             raise ValueError("Git revisions must not be empty or command options")
         return self
@@ -84,7 +84,7 @@ class Component(Record):
 
     # Reject unknown adapters and source paths that escape their repository
     @model_validator(mode="after")
-    def check_adapter(self):
+    def check_adapter(self) -> Self:
         if self.adapter not in ADAPTERS:
             raise ValueError(f"Unknown adapter: {self.adapter}")
         for value in (self.path, self.build.context, self.build.dockerfile):
@@ -110,7 +110,7 @@ class Workspace(Record):
 
     # Validate references and effective provider options before execution
     @model_validator(mode="after")
-    def relationships(self):
+    def relationships(self) -> Self:
         for key in [self.name, *self.repositories, *self.environments, *self.components]:
             if not NAME.fullmatch(key):
                 raise ValueError("Use lowercase names with optional hyphens, at most 48 characters")
@@ -145,7 +145,7 @@ class Workspace(Record):
 
 
     # Validate local authored intent without commands, provider discovery or invented dependency outputs
-    def local_options(self, name: str, environment_name: str):
+    def local_options(self, name: str, environment_name: str) -> None:
         from .options import LOCAL_MODELS
         component = self.component(name, environment_name)
         environment = self.environments[environment_name]

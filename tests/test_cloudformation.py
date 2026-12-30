@@ -1,8 +1,8 @@
 # tests/test_cloudformation.py - Exercise reviewed stack changes, stale evidence, and owned cleanup.
 
 
-import json
 from copy import deepcopy
+import json
 
 import pytest
 
@@ -10,7 +10,6 @@ from deploy_ops.delivery.adapters import cloudformation as cfn
 from deploy_ops.delivery.adapters.base import Context
 from deploy_ops.delivery.spec import Component
 from deploy_ops.errors import Refused
-
 
 # Keep the fake account and provider objects deterministic
 ACCOUNT = "123456789012"

@@ -1,8 +1,8 @@
 # src/deploy_ops/plans.py - Reduce tool previews to changes without retaining secret values.
 
 
+from decimal import ROUND_CEILING, Decimal, InvalidOperation
 import re
-from decimal import Decimal, InvalidOperation, ROUND_CEILING
 from typing import Any
 
 from .errors import Refused

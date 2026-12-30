@@ -26,7 +26,7 @@ def _record(connection, incident_id):
 
 
 # Return durable incident history without sending notifications
-def list_incidents(ledger):
+def list_incidents(ledger) -> list:
     with ledger.store.connect() as connection:
         return [json.loads(row[0]) for row in connection.execute(
             "SELECT data FROM incidents ORDER BY rowid DESC")]
@@ -50,7 +50,7 @@ def _save(ledger, connection, incident, event, note, now):
 
 # Open from either a failed release or an exact saved adverse observation, without rewriting delivery history
 def open_incident(ledger, release_id, owner, note, interval_seconds=900, limit=3,
-                  observation_sequence=None, observation_digest=""):
+                  observation_sequence=None, observation_digest="") -> dict:
     owner, note = _text(owner, "Owner"), _text(note, "Incident note")
     if type(interval_seconds) is not int or not 60 <= interval_seconds <= 86400:
         raise Refused("Escalation interval must be 60 to 86400 seconds", 422)
@@ -99,7 +99,7 @@ def open_incident(ledger, release_id, owner, note, interval_seconds=900, limit=3
 
 
 # Reject stale decisions before acknowledging or resolving an incident
-def transition(ledger, incident_id, action, version, note):
+def transition(ledger, incident_id, action, version, note) -> dict:
     if action not in {"acknowledge", "resolve"}:
         raise Refused("Choose acknowledge or resolve", 422)
     if type(version) is not int or version < 1:
@@ -120,7 +120,7 @@ def transition(ledger, incident_id, action, version, note):
 
 
 # Advance only the next due escalation under the same transaction
-def tick(ledger):
+def tick(ledger) -> dict:
     """Queue at most one due escalation per incident; a stopped scheduler cannot create a catch-up burst."""
     now = int(time.time())
     changed = []
@@ -138,7 +138,7 @@ def tick(ledger):
 
 
 # Drop queued versions superseded by a later operator decision
-def current_notification(connection, payload):
+def current_notification(connection, payload) -> bool:
     """Suppress obsolete queued signals; receivers must still order deliveries already in flight."""
     if "incident_id" not in payload:
         return True
@@ -190,13 +190,13 @@ def _handoff_review(connection, incident, now):
 
 
 # Keep preview outside the mutation path while binding every prospective handoff to a concrete digest
-def handoff_preview(ledger, incident_id):
+def handoff_preview(ledger, incident_id) -> dict:
     with ledger.store.connect() as connection:
         return _handoff_review(connection, _record(connection, incident_id), int(time.time()))
 
 
 # Commit one deliberate handoff only while incident, route, quiet state and existing bindings still match
-def handoff(ledger, incident_id, version, route_digest, note):
+def handoff(ledger, incident_id, version, route_digest, note) -> dict:
     note = _text(note, 'Handoff note')
     if type(version) is not int or version < 1 or not isinstance(route_digest, str) or not re.fullmatch(r'[0-9a-f]{64}', route_digest):
         raise Refused('Review the exact incident version and route digest before handoff', 422)

@@ -1,10 +1,10 @@
 # src/deploy_ops/clouds.py - Exchange short-lived workflow identity for provider credentials.
 
 
-import re
-import xml.etree.ElementTree as ET
 from collections.abc import Callable
+import re
 from urllib.parse import quote
+import xml.etree.ElementTree as ET
 
 import httpx
 

@@ -4,10 +4,10 @@
 import json
 
 import pytest
+from test_cloudformation import ACCOUNT, TEMPLATE, context
 
 from deploy_ops.delivery.adapters import cdk
 from deploy_ops.errors import Refused
-from test_cloudformation import ACCOUNT, TEMPLATE, context
 
 
 # Build a protocol fixture without running application code or a cloud SDK

@@ -4,12 +4,12 @@
 import contextlib
 import json
 import os
+from pathlib import Path
 import shutil
 import signal
 import subprocess
 import tempfile
 import time
-from pathlib import Path
 
 import httpx
 
@@ -169,8 +169,8 @@ def execute(client: Client, lease: dict, artifact: Path, workspace: Path) -> int
                                     directory, env, heartbeat, authority["deadline"])
             if result == 0 and authority.get("receipt_outputs"):
                 # Raw state stays in this trusted process; only typed public fields cross the boundary
-                from .receipts import extract_state
                 from .delivery.process import Process
+                from .receipts import extract_state
                 verify_backend(directory, authority["receipt_outputs"]["backend"])
                 reader = Process(Path(temporary), lambda *_: None, credentials, heartbeat, authority["deadline"])
                 raw = reader.run([binary, "state", "pull"], directory, timeout=60, capture=True)

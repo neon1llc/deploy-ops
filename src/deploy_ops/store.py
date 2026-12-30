@@ -1,14 +1,14 @@
 # src/deploy_ops/store.py - Commit decisions and audit links in the same SQLite transaction.
 
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import hashlib
 import json
 import os
+from pathlib import Path
 import sqlite3
 import stat
-from collections.abc import Iterator
-from contextlib import contextmanager
-from pathlib import Path
 
 from .config import canonical, fingerprint
 from .errors import Refused
@@ -35,7 +35,7 @@ RESTORE_MARKER = '.deploy-ops-restore.json'
 
 
 # Keep imported state inspection-only across delivery and standalone controller entry points
-def require_writable(path: Path):
+def require_writable(path: Path) -> None:
     parent = path.resolve().parent
     for directory in (parent, *parent.parents):
         marker = directory / RESTORE_MARKER

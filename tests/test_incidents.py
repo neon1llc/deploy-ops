@@ -5,9 +5,9 @@ import concurrent.futures
 import json
 import threading
 
+from fastapi.testclient import TestClient
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
 from deploy_ops.cli import dispatch, parser
 from deploy_ops.console import create_app

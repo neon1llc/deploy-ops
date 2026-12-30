@@ -7,15 +7,15 @@ import json
 import time
 from urllib.parse import urlencode
 
-import jwt
-import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
+import jwt
+import pytest
 
 from deploy_ops.api import create_app
 from deploy_ops.demo import sample_source
 from deploy_ops.errors import Refused
-from deploy_ops.identity import GithubVerifier, ISSUER
+from deploy_ops.identity import ISSUER, GithubVerifier
 from deploy_ops.slack import Slack, verify_signature
 
 # Fixed synthetic operator material keeps tests independent of configured secrets

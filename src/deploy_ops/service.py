@@ -1,5 +1,6 @@
 # src/deploy_ops/service.py - Own the approval, delegation, and execution state machine.
 
+from collections.abc import Callable
 import copy
 import hashlib
 import hmac
@@ -7,7 +8,6 @@ import json
 import secrets
 import time
 import uuid
-from collections.abc import Callable
 
 from .config import Settings, Target, fingerprint
 from .errors import Refused
@@ -15,7 +15,6 @@ from .models import Claim, Completion, Decision, DelegationSpec, Proposal, Resol
 from .plans import execution_blocker, normalize
 from .policy import changed_resources, fits_delegation, hard_denial
 from .store import Store
-
 
 # Preserve the minimum admission window across enforcement and read-only timing
 MIN_CLAIM_SECONDS = 30

@@ -4,8 +4,9 @@
 import hashlib
 import json
 import os
-import tempfile
 from pathlib import Path
+import tempfile
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import httpx
@@ -91,7 +92,7 @@ class Client:
 
     # Select one credential and refuse redirects on authenticated requests
     def call(self, method: str, path: str, body: dict | None = None,
-             operator: bool = False, execution_token: str | None = None):
+             operator: bool = False, execution_token: str | None = None) -> Any:
         credential = execution_token
         if credential is None:
             credential = os.environ.get("DEPLOY_OPS_ADMIN_TOKEN", "") if operator else github_token(self.audience)

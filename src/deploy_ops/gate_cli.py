@@ -4,11 +4,11 @@
 import argparse
 import json
 import os
+from pathlib import Path
 import secrets
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 from pydantic import ValidationError
 
@@ -125,6 +125,7 @@ def _dispatch(args):
             return {"valid": True, "targets": list(settings.targets),
                     "note": "Schema check only. This does not verify cloud trust or account permissions"}
         import uvicorn
+
         from .api import create_app
         uvicorn.run(create_app(settings, os.environ.get("DEPLOY_OPS_ADMIN_TOKEN", "")), host=args.host,
                     port=args.port, access_log=False, proxy_headers=False)

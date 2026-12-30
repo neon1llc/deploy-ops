@@ -3,8 +3,8 @@
 
 import json
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops.console import create_app
 from deploy_ops.delivery import paging, paging_providers
@@ -13,7 +13,6 @@ from deploy_ops.delivery.incidents import open_incident
 from deploy_ops.delivery.paging_config import Destination
 from deploy_ops.delivery.scaffold import create
 from deploy_ops.errors import Refused
-
 
 # Use synthetic references and existing provider routes without creating accounts or policies
 INCIDENT = {'provider': 'incident.io', 'key_env': 'DEPLOY_OPS_PAGING_HTTP', 'alert_source_id': '01EXAMPLE'}

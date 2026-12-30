@@ -1,16 +1,16 @@
 # delivery/rollouts.py - Stage local static candidates and separately authorize routing and retirement.
 
 
-import hashlib
 import errno
+import hashlib
 import json
-import time
-import uuid
 from pathlib import Path
+import time
+from typing import Annotated, Any, Literal, Self
+import uuid
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
-from typing import Annotated, Literal
 
 from .. import __version__
 from ..client import private_json
@@ -39,7 +39,7 @@ class Check(BaseModel):
 
     # An absent observation can never be normalized into a successful measured check
     @model_validator(mode='after')
-    def measured(self):
+    def measured(self) -> Self:
         if self.status == 'matching' and any(value is None for value in
                 (self.observed_at, self.http_status, self.path, self.body_sha256, self.bytes, self.duration_ms)):
             raise ValueError('Matching HTTP checks need exact measured fields')
@@ -70,7 +70,7 @@ class Snapshot(BaseModel):
 
 
 # Checksum the exact explicit public extent; this is no signer, authority or restorable state
-def seal(value):
+def seal(value) -> dict:
     try:
         document = Snapshot.model_validate(value | {'sha256': '0' * 64}).model_dump(mode='json')
         document['sha256'] = fingerprint({key: item for key, item in document.items() if key != 'sha256'})
@@ -80,7 +80,7 @@ def seal(value):
 
 
 # Offline read validates only the captured extent; no recorded path or release is dereferenced
-def read_snapshot(path):
+def read_snapshot(path) -> dict:
     try:
         value = json.loads(read_regular(Path(path), 2_000_000))
         normalized = Snapshot.model_validate(value).model_dump(mode='json')
@@ -93,7 +93,7 @@ def read_snapshot(path):
 
 
 # Keep route facts independent of the deployment's successful candidate staging
-def candidate(engine, release_id, component):
+def candidate(engine, release_id, component) -> tuple[dict, Path, str, dict, dict]:
     release, site, digest = Sessions.selection(engine, release_id, component)
     envelope = reviewed(engine, release, component)
     binding = {'path': str(site.parent.parent / 'current.json'),
@@ -107,7 +107,7 @@ def candidate(engine, release_id, component):
 
 
 # Fresh writes use the original current contract, local controller and canonical physical owner
-def eligible(engine, release, component):
+def eligible(engine, release, component) -> None:
     if not isinstance(component, str) or component not in release['nodes']:
         raise Refused('Choose the staged rollout component', 422)
     if (not isinstance(engine.gate, LocalGate) or release['config_digest'] != engine.spec.digest
@@ -122,7 +122,7 @@ def eligible(engine, release, component):
 
 
 # A static readiness check proves loopback HTTP and exact reviewed index bytes, not JavaScript behavior
-def http_check(engine, release_id, component, mode='revision'):
+def http_check(engine, release_id, component, mode='revision') -> dict:
     _, site, _ = Sessions.selection(engine, release_id, component)
     try:
         expected = hashlib.sha256(read_regular(checked_path(site, site / 'index.html'), 100_000_000)).hexdigest()
@@ -154,7 +154,7 @@ def http_check(engine, release_id, component, mode='revision'):
 
 
 # Authenticate the candidate, baseline capacity and current pointer before an authority claim
-def switch_scope(engine, release_id, component):
+def switch_scope(engine, release_id, component) -> dict:
     release, site, digest, envelope, binding = candidate(engine, release_id, component)
     pointer = checked_path(engine.state, binding['path'])
     current = json.loads(read_regular(pointer, 65536))
@@ -175,7 +175,7 @@ def switch_scope(engine, release_id, component):
 
 
 # Preserve unknown or modified old files; deletion is bounded to the original reviewed inventory
-def retirement_scope(engine, release_id, component):
+def retirement_scope(engine, release_id, component) -> dict:
     release, _, _, _, binding = candidate(engine, release_id, component)
     rollout = release.get('rollout', {})
     if (rollout.get('component') != component or rollout.get('status') not in {'succeeded', 'switched-inspected'}
@@ -214,7 +214,7 @@ def retirement_scope(engine, release_id, component):
 
 
 # Retain exact plans under operation IDs; later requests never overwrite older approved bytes
-def load_plan(engine, operation):
+def load_plan(engine, operation) -> dict:
     path = checked_path(engine.state, engine.state / 'rollouts' / operation['id'] / 'prepared.json')
     content = read_regular(path, 4_000_000)
     if hashlib.sha256(content).hexdigest() != operation['artifact_digest']:
@@ -223,7 +223,7 @@ def load_plan(engine, operation):
 
 
 # One manual proposal owner serves switches and deliberate old-capacity retirement
-def prepare(engine, release_id, component, retirement=False):
+def prepare(engine, release_id, component, retirement=False) -> dict:
     scope = 'release:' + release_id
     engine.ledger.lock(scope, release_id)
     try:
@@ -267,7 +267,7 @@ def prepare(engine, release_id, component, retirement=False):
 
 
 # Approval stays separate from both switch execution and old-capacity deletion
-def approve(engine, release_id, digest, retirement=False):
+def approve(engine, release_id, digest, retirement=False) -> dict:
     release = engine.ledger.get(release_id)
     operation = release.get('rollout', {}).get('retirement', {}) if retirement else release.get('rollout', {})
     eligible(engine, release, operation.get('component'))
@@ -277,7 +277,7 @@ def approve(engine, release_id, digest, retirement=False):
 
 
 # Withdrawing an unclaimed request requires no invented failure or inspection note
-def cancel(engine, release_id, digest, retirement=False):
+def cancel(engine, release_id, digest, retirement=False) -> dict:
     scope = 'release:' + release_id
     engine.ledger.lock(scope, release_id)
     try:
@@ -296,7 +296,7 @@ def cancel(engine, release_id, digest, retirement=False):
 
 
 # Recheck a plan's immutable scope before consuming its fresh target authority
-def recheck(engine, release_id, operation, plan):
+def recheck(engine, release_id, operation, plan) -> None:
     if operation['kind'] == 'retirement':
         if retirement_scope(engine, release_id, operation['component']) != plan:
             raise Refused('Previous capacity changed after retirement preparation')
@@ -308,7 +308,7 @@ def recheck(engine, release_id, operation, plan):
 
 
 # Journal before native mutation, never replay an admitted operation, and retain old capacity on failure
-def execute(engine, release_id, retirement=False):
+def execute(engine, release_id, retirement=False) -> dict:
     scope = 'release:' + release_id
     engine.ledger.lock(scope, release_id)
     try:
@@ -386,7 +386,7 @@ def execute(engine, release_id, retirement=False):
 
 
 # Read actual current state after restart without constructing authority or replaying a switch
-def inspect(engine, release_id):
+def inspect(engine, release_id) -> dict:
     release = engine.ledger.get(release_id)
     operation = release.get('rollout', {})
     if not operation:
@@ -417,7 +417,7 @@ def inspect(engine, release_id):
 
 
 # Recovery uses the same host/state/liveness and admitted-controller binding as other local workers
-def recovery_status(engine, release_id):
+def recovery_status(engine, release_id) -> dict:
     release = engine.ledger.get(release_id)
     rollout = release.get('rollout', {})
     operation = rollout.get('retirement', {}) if rollout.get('retirement', {}).get('status') in {'preparing', 'waiting', 'running', 'uncertain'} else rollout
@@ -428,7 +428,7 @@ def recovery_status(engine, release_id):
 
 
 # Explicit inspection resolves authority as failed, never fabricates a successful prior operation
-def reconcile(engine, release_id, note):
+def reconcile(engine, release_id, note) -> dict:
     if not isinstance(note, str) or not 10 <= len(note.strip()) <= 500:
         raise Refused('Record an inspection note of 10 to 500 characters', 422)
     available = recovery_status(engine, release_id)
@@ -473,7 +473,7 @@ def reconcile(engine, release_id, note):
 
 
 # An explicit fresh measured post-check is independent of deployment and prior controller success
-def check(engine, release_id):
+def check(engine, release_id) -> dict:
     scope = 'release:' + release_id
     engine.ledger.lock(scope, release_id)
     try:

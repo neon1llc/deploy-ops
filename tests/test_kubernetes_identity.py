@@ -7,12 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from deploy_ops.delivery.adapters import cloud, kubernetes as kube
+from deploy_ops.delivery.adapters import cloud
+from deploy_ops.delivery.adapters import kubernetes as kube
 from deploy_ops.delivery.adapters.base import Context
 from deploy_ops.delivery.engine import Engine
 from deploy_ops.delivery.spec import Component
 from deploy_ops.errors import Refused
-
 
 IMAGE = 'registry.example/app@sha256:' + 'a' * 64
 
@@ -193,6 +193,7 @@ def test_invalid_journal_refuses_without_native(context):
     ('cloudformation', {'operation':'destroy'}, 'Legacy stack deletion')])
 def test_console_projects_shared_compatibility(tmp_path,monkeypatch,adapter,prepared,reason):
     from fastapi.testclient import TestClient
+
     from deploy_ops.console import create_app
     from deploy_ops.delivery.scaffold import create
     engine=Engine(create(tmp_path/'workspace'))

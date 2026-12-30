@@ -1,7 +1,7 @@
 # src/deploy_ops/models.py - Validate requests before they enter the approval ledger.
 
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -43,7 +43,7 @@ class Source(Model):
 
     # Federated source must retain real issuer claims while local provenance stays explicitly local
     @model_validator(mode="after")
-    def verified_fields(self):
+    def verified_fields(self) -> Self:
         if self.kind == "github" and not all((self.repository_id, self.repository_owner_id,
                                                self.job_workflow_ref, self.job_workflow_sha)):
             raise ValueError("GitHub source requires verified repository and workflow claims")
@@ -147,7 +147,7 @@ class Proposal(Model):
 
     # Never silently drop caller fields or reinterpret a mixed-version request
     @model_validator(mode="after")
-    def caller_contract(self):
+    def caller_contract(self) -> Self:
         if self.schema_version == 1 and self.caller is not None:
             raise ValueError("Version 1 requests use the legacy caller contract")
         if self.schema_version == 2 and self.agent is not None:
@@ -157,7 +157,7 @@ class Proposal(Model):
 
     # Require dependency identity for saved-plan engines
     @model_validator(mode="after")
-    def require_provider_lock(self):
+    def require_provider_lock(self) -> Self:
         if self.engine in ("terraform", "opentofu") and not self.lock_digest:
             raise ValueError("Terraform and OpenTofu requests need a provider lock digest")
         return self

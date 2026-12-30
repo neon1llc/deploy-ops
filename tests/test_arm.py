@@ -12,7 +12,6 @@ from deploy_ops.delivery.adapters import arm
 from deploy_ops.delivery.adapters.base import Context
 from deploy_ops.errors import Refused
 
-
 # Fixed public identities keep assertions independent of local cloud configuration
 SUBSCRIPTION = "11111111-1111-1111-1111-111111111111"
 TENANT = "22222222-2222-2222-2222-222222222222"

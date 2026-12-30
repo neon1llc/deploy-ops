@@ -4,7 +4,7 @@
 import os
 from pathlib import Path
 
-from aws_cdk import App, LegacyStackSynthesizer, Environment, Stack
+from aws_cdk import App, Environment, LegacyStackSynthesizer, Stack
 from aws_cdk.cloudformation_include import CfnInclude
 
 

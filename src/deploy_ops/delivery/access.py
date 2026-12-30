@@ -4,11 +4,11 @@
 import configparser
 import json
 import os
+from pathlib import Path
 import re
 import time
 import tomllib
-from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -30,7 +30,7 @@ class Grant(BaseModel):
 
     # Native adapter grants cannot authorize another provider or source execution
     @model_validator(mode="after")
-    def provider_adapters(self):
+    def provider_adapters(self) -> Self:
         allowed = {"aws": {"cloudformation", "cdk", "ecs"}, "gcp": {"cloud-run"},
                    "azure": {"arm", "bicep", "container-apps"}}
         if not set(self.adapters) <= allowed[self.provider]:
@@ -219,7 +219,7 @@ def verify(context, grant: Grant) -> dict:
 
 
 # Reject new resource kinds and oversized changes even after a manual approval
-def check_preview(preview: dict, grant: Grant):
+def check_preview(preview: dict, grant: Grant) -> None:
     changes = preview.get("changes", [])
     if len(changes) > grant.max_changes:
         raise Refused("Preview exceeds the local grant's change limit", 403)

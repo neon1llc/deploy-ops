@@ -1,6 +1,7 @@
 # src/deploy_ops/delivery/paging.py - Route durable destination work through the existing incident ledger.
 
 
+from datetime import datetime
 import hashlib
 import json
 import random
@@ -8,7 +9,6 @@ import threading
 import time
 import tomllib
 import uuid
-from datetime import datetime
 
 from pydantic import ValidationError
 
@@ -19,7 +19,7 @@ from .paging_providers import integration_identity, read_remote, send
 
 
 # Add paging records beside existing incidents without rewriting legacy notification history
-def initialize(store):
+def initialize(store) -> None:
     with store.connect() as connection:
         connection.executescript('''
             CREATE TABLE IF NOT EXISTS notification_routes (
@@ -52,7 +52,7 @@ def _configuration(connection):
 
 
 # Expose shared forms and capabilities with the authored draft
-def config(ledger):
+def config(ledger) -> dict:
     with ledger.store.connect() as connection:
         result = _configuration(connection)
     return {**result, 'forms': {'destination': Destination.model_json_schema(), 'route': Route.model_json_schema()},
@@ -60,7 +60,7 @@ def config(ledger):
 
 
 # Parse TOML or structured settings through the same secret-free model
-def validate(configuration):
+def validate(configuration) -> dict:
     try:
         if isinstance(configuration, str):
             configuration = tomllib.loads(configuration)
@@ -70,7 +70,7 @@ def validate(configuration):
 
 
 # Save a draft without activating routes or sending a synthetic page
-def save_config(ledger, configuration, revision):
+def save_config(ledger, configuration, revision) -> dict:
     draft = validate(configuration)
     with ledger.store.transaction() as connection:
         current = _configuration(connection)
@@ -83,7 +83,7 @@ def save_config(ledger, configuration, revision):
 
 
 # Activate only the reviewed draft while retaining all previous destination bindings
-def activate(ledger, revision):
+def activate(ledger, revision) -> dict:
     with ledger.store.transaction() as connection:
         current = _configuration(connection)
         if current['revision'] != revision:
@@ -128,7 +128,7 @@ def _route(settings, context, now):
 
 
 # Preview either the active revision or an unsaved validated draft
-def preview(ledger, context, configuration=None):
+def preview(ledger, context, configuration=None) -> dict:
     with ledger.store.connect() as connection:
         current = _configuration(connection)
     settings = validate(configuration) if configuration is not None else current['active']
@@ -182,7 +182,7 @@ def _open_binding(connection, incident_id, name, settings, payload, revision):
 
 
 # Keep route preview and committed incident events on the same public context semantics
-def routing_context(release, event, incident=None, component=''):
+def routing_context(release, event, incident=None, component='') -> dict:
     incident = incident or {}
     origin = incident.get('origin')
     affected = origin.get('components', []) if origin else [name for name, node in release.get('nodes', {}).items()
@@ -196,7 +196,7 @@ def routing_context(release, event, incident=None, component=''):
 
 
 # Route new durable events in the same transaction as their incident or release
-def enqueue(connection, release_id, event, detail, sequence):
+def enqueue(connection, release_id, event, detail, sequence) -> None:
     if event not in {'release.succeeded', 'release.failed', 'release.uncertain', 'release.waiting',
                      'incident.opened', 'incident.handoff_requested', 'incident.acknowledged', 'incident.resolved', 'incident.escalated'}:
         return
@@ -238,7 +238,7 @@ def enqueue(connection, release_id, event, detail, sequence):
 
 
 # Request one destination action without acknowledging the local incident or a deployment
-def action(ledger, binding_id, action, version, allow_duplicate=False):
+def action(ledger, binding_id, action, version, allow_duplicate=False) -> dict:
     if action not in ('acknowledge', 'resolve', 'retry'):
         raise Refused('Choose acknowledge, resolve or retry', 422)
     with ledger.store.transaction() as connection:
@@ -284,7 +284,7 @@ def action(ledger, binding_id, action, version, allow_duplicate=False):
 
 
 # Record explicit native readback without rewriting local incidents or uncertain send history
-def readback(ledger, binding_id, version, reader=None):
+def readback(ledger, binding_id, version, reader=None) -> dict:
     with ledger.store.connect() as connection:
         binding = _binding(connection, binding_id)
         in_flight = connection.execute("SELECT 1 FROM notification_obligations WHERE binding_id=? AND state='in-flight'",
@@ -316,7 +316,7 @@ def readback(ledger, binding_id, version, reader=None):
 
 
 # Queue a clearly synthetic incident only after an explicit operator send action
-def test_destination(ledger, name, revision):
+def test_destination(ledger, name, revision) -> dict:
     with ledger.store.transaction() as connection:
         current = _configuration(connection)
         if current['active_revision'] != revision or name not in current['active']['destinations']:
@@ -342,7 +342,7 @@ def _public(binding):
 
 
 # Return transport evidence without exposing request URLs, credentials or raw responses
-def status(ledger):
+def status(ledger) -> dict:
     with ledger.store.connect() as connection:
         bindings = [_public(json.loads(row[0])) for row in connection.execute('SELECT data FROM notification_bindings ORDER BY rowid DESC')]
         deliveries = [dict(row) for row in connection.execute(
@@ -449,7 +449,7 @@ def _finish(ledger, row, result):
 
 
 # Drain bounded queued work without turning notification failure into deployment failure
-def drain(ledger, limit=50, sender=None, heartbeat=None):
+def drain(ledger, limit=50, sender=None, heartbeat=None) -> dict:
     if type(limit) is not int or not 1 <= limit <= 200:
         raise Refused('Drain limit must be between 1 and 200', 422)
     counts = {'attempted': 0, 'accepted': 0, 'failed': 0, 'unknown': 0}
@@ -486,7 +486,7 @@ def drain(ledger, limit=50, sender=None, heartbeat=None):
 
 
 # Run due timers and delivery independently of the browser with visible worker health
-def run_worker(ledger, stop=None, interval=5):
+def run_worker(ledger, stop=None, interval=5) -> None:
     if not 1 <= interval <= 10:
         raise Refused('Worker interval must be between 1 and 10 seconds', 422)
     from .incidents import tick

@@ -2,24 +2,24 @@
 
 
 import json
+from pathlib import Path
 import shutil
 import subprocess
-from pathlib import Path
 
-import pytest
-import httpx
 from fastapi.testclient import TestClient
+import httpx
+import pytest
 
 from deploy_ops.cli import dispatch, parser
-from deploy_ops.console import create_app
 from deploy_ops.config import fingerprint
+from deploy_ops.console import create_app
 from deploy_ops.delivery import backup
 from deploy_ops.delivery.configuration import workspace_lock
 from deploy_ops.delivery.engine import Engine
 from deploy_ops.delivery.ledger import Ledger
 from deploy_ops.delivery.retained import Retained
-from deploy_ops.delivery.serving import Sessions
 from deploy_ops.delivery.scaffold import create
+from deploy_ops.delivery.serving import Sessions
 from deploy_ops.errors import Refused
 from deploy_ops.store import Store
 

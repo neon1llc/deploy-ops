@@ -2,13 +2,13 @@
 
 
 import os
-import subprocess
 from pathlib import Path
+import subprocess
 
 import pytest
 
-from deploy_ops.errors import Refused
 from deploy_ops import runner
+from deploy_ops.errors import Refused
 
 
 # Keep real Git provenance isolated from host configuration and credential helpers

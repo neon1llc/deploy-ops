@@ -7,9 +7,9 @@ import threading
 
 import pytest
 
+from deploy_ops.delivery import paging
 from deploy_ops.delivery.engine import Engine
 from deploy_ops.delivery.incidents import open_incident, transition
-from deploy_ops.delivery import paging
 from deploy_ops.delivery.paging_providers import send
 from deploy_ops.delivery.scaffold import create
 from deploy_ops.errors import Refused
@@ -200,13 +200,15 @@ def test_retry_cannot_reopen_after_remote_resolution(system):
 # Native TLS verifies the fixture certificate and preserves JSON bytes at a local receiver
 def test_real_local_tls_transport(tmp_path, monkeypatch):
     import datetime
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     import ipaddress
     import ssl
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.x509.oid import NameOID
+
     from deploy_ops.delivery import paging_providers
 
     # Generate trust material only for this disposable loopback receiver
@@ -272,6 +274,7 @@ def test_real_local_tls_transport(tmp_path, monkeypatch):
 # DNS failure precedes sending and hard deadlines stop slow native parser reads
 def test_dns_failure_and_total_deadline(monkeypatch):
     import socket
+
     from deploy_ops.delivery import paging_providers
 
     # Fail resolution before any socket or authenticated write exists
@@ -296,6 +299,7 @@ def test_delayed_body_survives_connection_close():
     import http.client
     import socket
     import time
+
     from deploy_ops.delivery.paging_providers import DeadlineSocket
 
     first, second = socket.socketpair()
@@ -317,6 +321,7 @@ def test_delayed_body_survives_connection_close():
 # CLI TOML drafts and authenticated console requests use the same revision and activation rules
 def test_cli_console_shared_contract(system, tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
+
     from deploy_ops.cli import dispatch, parser
     from deploy_ops.console import create_app
 

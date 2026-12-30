@@ -2,11 +2,11 @@
 
 
 import functools
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 import urllib.request
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 
 from ..errors import Refused
 from .engine import Engine
@@ -17,7 +17,7 @@ from .scaffold import create
 class QuietHandler(SimpleHTTPRequestHandler):
 
     # Suppress the standard handler's diagnostic output
-    def log_message(self, format, *args):
+    def log_message(self, format, *args) -> None:
         pass
 
 

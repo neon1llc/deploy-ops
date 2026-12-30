@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import time
+from typing import Any
 from urllib.parse import urlparse
 
 from ...config import fingerprint
@@ -61,18 +62,18 @@ class Session:
         self.snapshot = json.dumps(value)
 
     # Pass credentials through the existing private anonymous stdin stream, never argv or release files
-    def call(self, *arguments):
+    def call(self, *arguments) -> Any:
         return self.context.command(['kubectl', '--kubeconfig=/dev/stdin', '--context', self.binding['context'],
                                      '--namespace', self.binding['namespace'], *arguments],
                                     capture=True, input_text=self.snapshot)
 
     # Select the existing Deployment without importing its full spec or secret-bearing values into evidence
-    def deployment(self):
+    def deployment(self) -> dict:
         return json.loads(self.call('get', 'deployment/' + self.binding['deployment'], '-o', 'json'))
 
 
 # Validate native object identity and retain only the selected container baseline
-def baseline(session, value):
+def baseline(session, value) -> dict:
     try:
         metadata = value['metadata']
         if (value['apiVersion'] != 'apps/v1' or value['kind'] != 'Deployment'
@@ -93,7 +94,7 @@ def baseline(session, value):
 
 
 # Prepare the connection and object identity without changing the namespace or workload
-def prepare(context, image):
+def prepare(context, image) -> dict:
     session = Session(context)
     current = baseline(session, session.deployment())
     request = {'version': 1, 'connection': session.binding, 'baseline': current, 'image': image,
@@ -102,7 +103,7 @@ def prepare(context, image):
 
 
 # Refuse old mutation evidence before credentials, claim or native access
-def reviewed(prepared):
+def reviewed(prepared) -> dict:
     request = prepared.get('kubernetes_request', {})
     if (type(request.get('version')) is not int or request.get('version') != 1 or not request.get('connection') or not request.get('baseline')
             or request.get('image') != prepared.get('image') or fingerprint(request) != prepared.get('request_digest')):
@@ -111,13 +112,13 @@ def reviewed(prepared):
 
 
 # Persist one public intent/outcome record through the existing durable native journal writer
-def record(context, value):
+def record(context, value) -> None:
     from .cloud import durable_record
     durable_record(context.stage.parent / 'kubernetes-operation.json', value)
 
 
 # Keep controller completion separate from current UID/image/generation readback
-def observation(session, request):
+def observation(session, request) -> dict:
     value = session.deployment()
     current = baseline(session, value)
     status = value.get('status', {})
@@ -134,7 +135,7 @@ def observation(session, request):
 
 
 # Submit one UID-tested patch on the pinned connection, then observe without replay
-def apply(context, prepared):
+def apply(context, prepared) -> dict:
     request = reviewed(prepared)
     path = context.stage.parent / 'kubernetes-operation.json'
     if path.exists() or path.is_symlink():
@@ -171,7 +172,7 @@ def apply(context, prepared):
 
 
 # Read only the original connection and object; a changed alias never authorizes a different cluster read
-def inspect(context, prepared):
+def inspect(context, prepared) -> dict:
     request = reviewed(prepared)
     path = context.stage.parent / 'kubernetes-operation.json'
     try:

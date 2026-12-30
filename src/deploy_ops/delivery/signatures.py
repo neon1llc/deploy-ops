@@ -3,12 +3,12 @@
 
 import hashlib
 import json
+from pathlib import Path
 import re
 import shutil
 import time
+from typing import Any, Literal
 import uuid
-from pathlib import Path
-from typing import Literal
 
 from pydantic import Field, ValidationError, field_validator
 
@@ -25,7 +25,7 @@ RAW_FILES = {'public-key.pem', 'bundle.sigstore.json', 'subject.blob'}
 
 
 # Discovery remains command-free; availability is not signature or policy qualification
-def options():
+def options() -> dict:
     return {'tool': 'cosign', 'available': shutil.which('cosign') is not None,
             'supported': 'stable v3.1 or later within v3', 'native_qualified_version': 'v3.1.4',
             'scope': 'selected-frozen-file-content-only', 'transparency': 'not_checked',
@@ -35,7 +35,7 @@ def options():
 
 
 # Search the authenticated frozen inventory without tools, source builds or arbitrary host enumeration
-def files(state, release_id, component, query='', offset=0, limit=100):
+def files(state, release_id, component, query='', offset=0, limit=100) -> dict:
     if (not isinstance(query, str) or len(query) > 200 or type(offset) is not int or offset < 0
             or type(limit) is not int or not 1 <= limit <= 100):
         raise Refused('Use a file search up to 200 characters and a page of 1 to 100 entries', 422)
@@ -60,7 +60,7 @@ class File(Public):
 
 
 # A selected relative filename cannot become a native URI, directory traversal or a host path
-def relative(value):
+def relative(value) -> str:
     if (not isinstance(value, str) or not value or len(value) > 2048 or value in {'.', '..'}
             or Path(value).is_absolute() or '..' in Path(value).parts or '\\' in value or '\x00' in value
             or str(Path(value)) != value):
@@ -69,7 +69,7 @@ def relative(value):
 
 
 # Do not copy accidental private key material, certificates, KMS references or trailing PEM content
-def public_key(path, expected=None):
+def public_key(path, expected=None) -> tuple[bytes, str]:
     try:
         data = read_regular(location(path), MAX_KEY)
     except OSError as error:
@@ -83,7 +83,7 @@ def public_key(path, expected=None):
 
 
 # A fingerprint pins bytes; it does not decide whether their owner is trusted
-def key_info(path):
+def key_info(path) -> dict:
     data, digest = public_key(path)
     return {'sha256': digest, 'digest_kind': 'sha256-file', 'bytes': len(data), 'trust': 'not-established'}
 
@@ -127,7 +127,7 @@ class Report(Public):
 
 
 # Read reviewed frozen bytes without current configuration, grants, source builds or deployed pointers
-def selection(state, release_id, component, name):
+def selection(state, release_id, component, name) -> tuple[Path, dict, dict, str, int, bytes]:
     name = relative(name)
     target, prepared, tree, _, _, expected = artifacts.subject(state, release_id, component, selected_file=name)
     file = checked_path(target, target / name)
@@ -142,7 +142,7 @@ def selection(state, release_id, component, name):
 
 
 # Keep invalid input outside new output and retain a truthful completed report when a tool is unavailable
-def verify(state, release_id, component, name, key, bundle, out, profile: Profile, workspace=None):
+def verify(state, release_id, component, name, key, bundle, out, profile: Profile, workspace=None) -> dict:
     state = location(state)
     file, prepared, tree, digest, size, subject_data = selection(state, release_id, component, name)
     key_data, key_digest = public_key(key, profile.expected_key_sha256)
@@ -204,7 +204,7 @@ def verify(state, release_id, component, name, key, bundle, out, profile: Profil
 
 
 # Offline integrity checks reopen only this report's fixed local evidence files, never recorded state paths
-def inspect(directory):
+def inspect(directory) -> dict:
     out = location(directory)
     try:
         document = json.loads(read_regular(checked_path(out, out / 'report.json'), artifacts.MAX_REPORT))

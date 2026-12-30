@@ -4,15 +4,15 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 import shutil
 import socket
 import subprocess
 import sys
-from pathlib import Path
 
+from fastapi.testclient import TestClient
 import pytest
 import yaml
-from fastapi.testclient import TestClient
 
 from deploy_ops.cli import dispatch, main, parser
 from deploy_ops.config import fingerprint

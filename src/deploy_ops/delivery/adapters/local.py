@@ -2,9 +2,9 @@
 
 
 import json
+from pathlib import Path
 import re
 import shutil
-from pathlib import Path
 
 from ...client import private_json
 from ...errors import Refused
@@ -110,7 +110,7 @@ def apply(context: Context, prepared: dict) -> dict:
 
 
 # Read the activation baseline used to reject stale static updates
-def pointer(root: Path, destination: str):
+def pointer(root: Path, destination: str) -> dict | None:
     """Bind a static deployment to the previous active pointer as well as its new artifact."""
     path = inside(root, destination) / "current.json"
     return json.loads(path.read_text()) if path.exists() else None

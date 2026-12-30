@@ -3,6 +3,7 @@
 
 import json
 import re
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -20,7 +21,7 @@ class Operator:
         self.controller = engine.gate.controller if isinstance(engine.gate, LocalGate) else None
 
     # Report availability without discovering credentials or contacting remote services
-    def status(self):
+    def status(self) -> dict:
         if self.controller is None:
             return {"available": False, "mode": "unavailable", "reason": "Local controller operator access is unavailable in this mode"}
         with self.controller.store.connect() as connection:
@@ -29,7 +30,7 @@ class Operator:
                 "resolution_outcomes": ['failed'] if self.isolated else ['failed', 'succeeded', 'cancelled']}
 
     # Share fixed operations across CLI and authenticated console routes
-    def call(self, action, identifier="", values=None):
+    def call(self, action, identifier="", values=None) -> Any:
         if action == "status":
             return self.status()
         controller = self.controller
@@ -78,7 +79,7 @@ class Operator:
         raise Refused("Unknown operator operation", 404)
 
     # Every local delivery resolution honors the same release worker guard as Engine recovery
-    def resolve(self, identifier, resolution):
+    def resolve(self, identifier, resolution) -> dict:
         with self.engine.ledger.store.connect() as connection:
             rows = connection.execute('SELECT id,data FROM releases')
             owner = next(((row['id'], 'cleanup' if json.loads(row['data']).get('cleanup', {}).get('request_id') == identifier else 'worker')

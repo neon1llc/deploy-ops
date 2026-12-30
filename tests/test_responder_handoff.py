@@ -4,8 +4,8 @@
 import copy
 from datetime import datetime, timezone
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops.console import create_app
 from deploy_ops.delivery import paging

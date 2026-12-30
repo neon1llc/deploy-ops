@@ -2,16 +2,15 @@
 
 
 import json
-import re
 from pathlib import Path
+import re
 
 from ...client import file_digest, private_json
-from ...errors import Refused
 from ...config import fingerprint
+from ...errors import Refused
 from ...plans import execution_blocker, normalize
 from ..files import inside
 from .base import Context
-
 
 # Keep engine selection explicit without changing existing state ownership
 BINARIES = {"opentofu": "tofu", "terraform": "terraform"}

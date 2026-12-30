@@ -2,18 +2,17 @@
 
 
 import base64
+from dataclasses import replace
 import json
+from pathlib import Path
 import shutil
 import zipfile
-from dataclasses import replace
-from pathlib import Path
 
 from ...client import file_digest
 from ...errors import Refused
 from ..files import digest_tree, inside
 from . import cloudformation as cfn
 from .base import Context, need
-
 
 # Reject new assembly instructions until their semantics have been reviewed
 MAX_SCHEMA_MAJOR = 55

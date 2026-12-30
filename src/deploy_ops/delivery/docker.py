@@ -4,9 +4,10 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import stat
-from pathlib import Path
+from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -31,7 +32,7 @@ class Profile(BaseModel):
 
     # Keep names literal and local; the selected Unix socket is rechecked separately
     @model_validator(mode='after')
-    def names(self):
+    def names(self) -> Self:
         if self.endpoint_owner_uid not in {0, os.getuid()} or not self.endpoint.startswith('unix:///'):
             raise ValueError('Choose an owned local Unix endpoint')
         for value in (self.docker_executable, self.compose_executable, self.endpoint[7:]):
@@ -46,7 +47,7 @@ class Profile(BaseModel):
 
 
 # Contributor source cannot supply the operator profile, tools or daemon endpoint
-def outside(path: Path, project: Path, spec):
+def outside(path: Path, project: Path, spec) -> None:
     roots = [project.resolve().parent, *((project.parent / item.path).resolve() for item in spec.repositories.values())]
     if any(candidate.is_relative_to(root) for candidate in (Path(os.path.abspath(path)), path.resolve()) for root in roots):
         raise Refused('Keep the Docker profile, tools and endpoint outside workspace and source repositories', 422)
@@ -121,14 +122,14 @@ def revalidate(project: Path, spec, environment: str, name: str, values: dict, f
 
 
 # Keep all native Docker configuration inside the existing private runtime home
-def configure(context, selected: dict):
+def configure(context, selected: dict) -> None:
     context.docker_binding = selected
     context.process.env['DOCKER_HOST'] = selected['endpoint']
     context.process.env['DOCKER_CONFIG'] = context.process.env['HOME']
 
 
 # A socket's metadata alone never proves a daemon or its identity
-def verify_daemon(context):
+def verify_daemon(context) -> None:
     selected = context.docker_binding
     if not selected:
         raise Refused('Compose requires a freshly reviewed Docker binding', 422)

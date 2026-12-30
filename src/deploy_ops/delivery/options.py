@@ -1,9 +1,9 @@
 # delivery/options.py - Describe reviewed adapter settings once for files, CLI and forms.
 
 
-from typing import Literal
 from pathlib import Path
 import re
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -103,7 +103,7 @@ class DirectoryOptions(PublicOptions):
 
 
 # Check local paths once without resolving deployment outputs
-def relative_path(value: str):
+def relative_path(value: str) -> None:
     if re.fullmatch(r"\$\{(?:env\.[^{}]+|outputs\.[^{}.]+\.[^{}.]+)\}", value):
         return
     path = Path(value)
@@ -121,7 +121,7 @@ class StaticOptions(PublicOptions):
 
     # References remain complete values and are checked against the workspace by the caller
     @model_validator(mode="after")
-    def paths(self):
+    def paths(self) -> Self:
         for value in (self.directory, self.destination):
             relative_path(value)
         return self
@@ -137,7 +137,7 @@ class ComposeOptions(PublicOptions):
 
     # An omitted project uses the adapter's derived name; an authored empty name is invalid
     @model_validator(mode="after")
-    def paths(self):
+    def paths(self) -> Self:
         relative_path(self.file)
         return self
 

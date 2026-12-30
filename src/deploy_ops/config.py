@@ -2,10 +2,10 @@
 
 import hashlib
 import json
+from pathlib import Path, PurePosixPath
 import re
 import tomllib
-from pathlib import Path, PurePosixPath
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -64,7 +64,7 @@ class Policy(Model):
 
     # Prevent a delegated allowlist from expanding through wildcards
     @model_validator(mode="after")
-    def exact_auto_types(self):
+    def exact_auto_types(self) -> Self:
         if any(re.search(r"[*?\[\]]", name) for name in self.auto_types):
             raise ValueError("Automatic resource types must be exact names, not patterns")
         if not set(self.auto_actions) <= set(self.allowed_actions):
@@ -86,7 +86,7 @@ class GcsBackend(Model):
 
     # Reject dot segments and aliases that can hide a different state object
     @model_validator(mode="after")
-    def canonical_prefix(self):
+    def canonical_prefix(self) -> Self:
         if any(part in {".", ".."} for part in self.prefix.split("/")):
             raise ValueError("GCS state prefix must use canonical path segments")
         return self
@@ -100,7 +100,7 @@ class ReceiptPolicy(Model):
 
     # Match the native state backend to the selected public-output contract
     @model_validator(mode="after")
-    def backend_matches_format(self):
+    def backend_matches_format(self) -> Self:
         expected = StateBackend if self.format == "aws-ecs-v1" else GcsBackend
         if not isinstance(self.backend, expected):
             raise ValueError("Receipt format requires its matching S3 or GCS backend")
@@ -134,7 +134,7 @@ class Target(Model):
 
     # Reject incompatible authority settings before accepting a request
     @model_validator(mode="after")
-    def check_boundary(self):
+    def check_boundary(self) -> Self:
         if self.receipt_outputs or self.receipt_dependencies:
             if self.cloud not in {"aws", "gcp"}:
                 raise ValueError("Infrastructure receipts require a registered AWS or GCP identity")
@@ -270,7 +270,7 @@ class Settings(Model):
 
     # Require each receipt dependency to name an actual producer
     @model_validator(mode="after")
-    def validate_targets(self):
+    def validate_targets(self) -> Self:
         if not self.targets or any(not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", key) for key in self.targets):
             raise ValueError("Configure at least one target with a lowercase slug")
         for name, target in self.targets.items():

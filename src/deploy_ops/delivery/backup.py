@@ -4,12 +4,12 @@
 import hashlib
 import json
 import os
+from pathlib import Path, PurePosixPath
 import re
 import sqlite3
 import time
-import uuid
-from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal
+import uuid
 
 from pydantic import Field, ValidationError
 
@@ -19,12 +19,12 @@ from ..config import fingerprint
 from ..errors import Refused
 from ..store import RESTORE_MARKER, Store
 from . import captures
-from .configuration import inspect as inspect_config, read_source, require_saved, source_hash, workspace_lock
+from .configuration import inspect as inspect_config
+from .configuration import read_source, require_saved, source_hash, workspace_lock
 from .evidence import Digest, Identifier, Name, Public, Text
 from .files import checked_path, digest_tree, inventory_tree, location, read_regular
 from .ledger import Ledger
 from .retained import Retained
-
 
 # Bound the first private restore contract; this is not an unbounded machine backup
 MAX_BYTES = 512_000_000
@@ -150,7 +150,7 @@ def allowed(value: str) -> bool:
 
 
 # Create new private bytes only; existing files are never restoration targets
-def write_file(path: Path, content: bytes, executable=False):
+def write_file(path: Path, content: bytes, executable=False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o700 if executable else 0o600)
     with os.fdopen(descriptor, 'wb') as handle:
@@ -160,7 +160,7 @@ def write_file(path: Path, content: bytes, executable=False):
 
 
 # Refuse unknown live ownership rather than clearing a lock to obtain a backup
-def quiescent(connection):
+def quiescent(connection) -> None:
     if not {'scope', 'release_id'}.issubset({row['name'] for row in connection.execute('PRAGMA table_info(release_locks)')}):
         raise Refused('Retained state has no supported lock inventory for coherent capture; history remains readable', 422)
     if connection.execute('SELECT 1 FROM release_locks LIMIT 1').fetchone():
@@ -435,7 +435,7 @@ def capture(project: Path, state: Path, target: Path) -> dict:
 
 
 # Verify the same byte, mode, directory and audit contract in a bundle or a restored copy
-def verify_payload(document, project, state):
+def verify_payload(document, project, state) -> None:
     for directory in document['directories']:
         path = checked_path(state, state / PurePosixPath(directory).relative_to('state'))
         if not path.is_dir():

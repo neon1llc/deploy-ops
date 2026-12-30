@@ -2,6 +2,7 @@
 
 
 import copy
+
 from deploy_ops.delivery.adapters import cloud_run
 from deploy_ops.errors import Refused
 

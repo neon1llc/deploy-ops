@@ -1,16 +1,17 @@
 # delivery/captures.py - Inspect source capture attempts without registering deployments or granting continuation.
 
 
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import sqlite3
 import stat
 import time
-from contextlib import ExitStack, contextmanager
-from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
@@ -67,7 +68,7 @@ class Record(BaseModel):
 
 # Reserve a new private root exclusively; an existing directory is never a capture to adopt
 def begin(state, identifier, project, environment, config_digest, components, repositories,
-          origin_release=None, reused_component=None):
+          origin_release=None, reused_component=None) -> tuple[Path, Any]:
     now = int(time.time())
     record = Record(toolkit_version=__version__, id=identifier, project=project, environment=environment,
                     config_digest=config_digest, components=components, repositories=repositories,
@@ -84,7 +85,7 @@ def begin(state, identifier, project, environment, config_digest, components, re
 
 
 # Publish complete phase metadata atomically before the associated capture operation
-def update(root, record, phase, **changes):
+def update(root, record, phase, **changes) -> None:
     value = Record.model_validate({**record, **changes, 'phase': phase,
                                    'updated_at': max(record['updated_at'], int(time.time()))}).model_dump()
     private_json(root / FILENAME, value, durable=True)
@@ -93,7 +94,7 @@ def update(root, record, phase, **changes):
 
 
 # Read only this record's bounded private bytes; no source tree, cleanup or authority is opened
-def load_record(state: Path, identifier: str):
+def load_record(state: Path, identifier: str) -> tuple[Any, str]:
     if not isinstance(identifier, str) or not re.fullmatch(r'[0-9a-f]{32}', identifier):
         raise Refused('Choose a recorded source capture ID', 422)
     path = checked_path(state, state / 'releases' / identifier / FILENAME)
@@ -121,7 +122,7 @@ def load_record(state: Path, identifier: str):
 
 # Inspect existing database state without creating tables, repairing files or requiring current configuration
 @contextmanager
-def registration_reader(state):
+def registration_reader(state) -> Iterator[sqlite3.Connection | None]:
     with ExitStack() as stack:
         try:
             store = Store.open_existing(state / 'state.db')
@@ -134,7 +135,7 @@ def registration_reader(state):
 
 
 # A database observation links the same ID only when source and selection bindings agree
-def registration(connection, record):
+def registration(connection, record) -> dict:
     if connection is None:
         return {'state': 'unavailable', 'reason': 'Retained registration could not be read'}
     try:
@@ -159,14 +160,14 @@ def _observed(state, identifier, connection):
 
 
 # Exact-ID inspection remains useful without current configuration or readable database registration
-def inspect(state, identifier):
+def inspect(state, identifier) -> dict:
     state = Path(state).resolve()
     with registration_reader(state) as connection:
         return {**_observed(state, identifier, connection), 'observed_at': int(time.time())}
 
 
 # Scan one bounded directory level and only named marker locations; unknown directories remain untouched
-def paths(state):
+def paths(state) -> list:
     root = checked_path(state, state / 'releases')
     if not root.exists():
         return []
@@ -187,7 +188,7 @@ def paths(state):
 
 
 # Page observed records without pretending that incomplete folders are registered releases
-def list_records(state, offset=0, limit=20):
+def list_records(state, offset=0, limit=20) -> dict:
     state = Path(state).resolve()
     if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
         raise Refused('Choose a nonnegative offset and a capture page size of 1 to 100', 422)

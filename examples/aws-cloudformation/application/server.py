@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 # Keep health and application responses simple enough for a bounded rollout check
 class Handler(BaseHTTPRequestHandler):
     # Return a deterministic health result without logging request headers
-    def do_GET(self):
+    def do_GET(self) -> None:
         body = b"healthy\n" if self.path == "/health" else b"DeployOps application revision one\n"
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")

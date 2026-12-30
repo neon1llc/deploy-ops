@@ -1,10 +1,10 @@
 # src/deploy_ops/delivery/paging_config.py - Validate operator destinations and deterministic incident routes.
 
 
+from datetime import datetime
 import ipaddress
 import re
-from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -53,7 +53,7 @@ class Destination(Record):
 
     # Validate the provider's actual credential and endpoint contract
     @model_validator(mode='after')
-    def valid(self):
+    def valid(self) -> Self:
         for reference in (self.key_env, self.endpoint_env, self.token_env, self.signing_env):
             if reference and not REFERENCE.fullmatch(reference):
                 raise ValueError('Use a DEPLOY_OPS_PAGING_ environment reference, never a credential value')
@@ -116,7 +116,7 @@ class Route(Record):
 
     # Require an explicit timezone and finite end for temporary suppression
     @model_validator(mode='after')
-    def valid(self):
+    def valid(self) -> Self:
         if not NAME.fullmatch(self.name):
             raise ValueError('Use a lowercase route name with optional hyphens')
         if self.quiet_until:
@@ -136,7 +136,7 @@ class Paging(Record):
 
     # Bind every route and fallback to a distinct named destination
     @model_validator(mode='after')
-    def valid(self):
+    def valid(self) -> Self:
         if any(not NAME.fullmatch(name) for name in self.destinations):
             raise ValueError('Use lowercase destination names with optional hyphens')
         references = list(self.default_destinations)

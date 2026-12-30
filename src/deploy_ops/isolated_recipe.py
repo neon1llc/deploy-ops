@@ -1,9 +1,9 @@
 # src/deploy_ops/isolated_recipe.py - Compile one bounded Cloud Run recipe without executing contributor code.
 
 
-import re
 from pathlib import Path
-from typing import Literal
+import re
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -25,7 +25,7 @@ class Recipe(CloudRunOutputs):
 
     # Keep runtime identity and registry within the approved project
     @model_validator(mode="after")
-    def scope(self):
+    def scope(self) -> Self:
         if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]@" + re.escape(self.project)
                             + r"\.iam\.gserviceaccount\.com", self.runtime_service_account):
             raise ValueError("Runtime identity must belong to the recipe project")
@@ -88,7 +88,7 @@ class IsolatedGrant(Model):
 
     # Refuse ambiguous identity reuse and partial application registration
     @model_validator(mode="after")
-    def identities(self):
+    def identities(self) -> Self:
         accounts = [self.planner_service_account, self.executor_service_account]
         app = [self.workspace_digest, self.app_component, self.app_dependency,
                self.app_planner_service_account, self.app_executor_service_account]
@@ -109,15 +109,15 @@ class IsolatedGrant(Model):
 
     # Include every authority change in the controller target identity
     @property
-    def digest(self):
+    def digest(self) -> str:
         return fingerprint(self.model_dump())
 
     # Bind the exact generated module and provider lock before planning approval
     @property
-    def packet_digest(self):
+    def packet_digest(self) -> str:
         return fingerprint({"module": self.recipe.module(self.engine), "lock_digest": self.lock_digest,
                             "tool_digest": self.tool_digest, "provider_digest": self.provider_digest})
 
     # Keep generated source serialization deterministic across the host and guest
-    def module_bytes(self):
+    def module_bytes(self) -> bytes:
         return canonical(self.recipe.module(self.engine)).encode()

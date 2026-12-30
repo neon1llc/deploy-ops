@@ -11,13 +11,12 @@ import subprocess
 import sys
 import time
 
+from cloud_run_fixture import CloudRunFixture
+from pydantic import ValidationError
 import pytest
 
-from cloud_run_fixture import CloudRunFixture
-from deploy_ops.delivery.adapters import cloud_run
-from pydantic import ValidationError
-
 from deploy_ops.config import Target
+from deploy_ops.delivery.adapters import cloud_run
 from deploy_ops.delivery.engine import Engine
 from deploy_ops.delivery.process import Process
 from deploy_ops.delivery.scaffold import create
@@ -148,6 +147,7 @@ def test_generic_controls_use_isolated_action_owner(setup, monkeypatch, drift):
 def test_running_isolated_worker_blocks_every_local_resolution(setup, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     import threading
+
     from deploy_ops.delivery.operator import Operator
     route, path, _ = setup
     monkeypatch.setenv('DEPLOY_OPS_ISOLATED_GRANT_FILE', str(route.path))
@@ -462,6 +462,7 @@ def test_planning_packet_cannot_change_behind_its_displayed_digest(setup, change
 @pytest.mark.parametrize("failure", [False, True])
 def test_console_isolated_planning_apply_and_private_status(setup, monkeypatch, failure):
     from fastapi.testclient import TestClient
+
     from deploy_ops.console import create_app
     route, path, data = setup
     monkeypatch.setenv("DEPLOY_OPS_ISOLATED_GRANT_FILE", str(route.path))
@@ -528,7 +529,7 @@ def test_console_isolated_planning_apply_and_private_status(setup, monkeypatch, 
 
 # The main CLI and standalone module share the same route and exact approval methods
 def test_main_cli_isolated_dispatches_without_a_second_store(setup, monkeypatch):
-    from deploy_ops.cli import parser, dispatch
+    from deploy_ops.cli import dispatch, parser
     route, _, _ = setup
     arguments = ["--state", str(route.state), "isolated", "--grant", str(route.path)]
     prepared = dispatch(parser().parse_args(arguments + ["prepare"]))
@@ -543,8 +544,9 @@ def test_main_cli_isolated_dispatches_without_a_second_store(setup, monkeypatch)
 # Grant expiry leaves history and inspected-failure recovery accessible without renewing authority
 def test_expired_grant_can_read_and_reconcile_but_never_execute(setup, monkeypatch):
     from fastapi.testclient import TestClient
+
+    from deploy_ops.cli import dispatch, parser
     from deploy_ops.console import create_app
-    from deploy_ops.cli import parser, dispatch
     route, path, data = setup
     planning = route.prepare()
     route.approve(planning["id"], planning["digest"])
@@ -598,6 +600,7 @@ def test_lima_cleanup_reaps_exited_transport():
 @pytest.mark.parametrize('exited', [False, True])
 def test_lima_cleanup_permission_race(monkeypatch, exited):
     from unittest.mock import Mock
+
     from deploy_ops.isolated import _stop_lima
     process = Mock()
     process.poll.return_value = None
@@ -617,6 +620,7 @@ def test_lima_cleanup_permission_race(monkeypatch, exited):
 # Still attempt descendant cleanup after the transport leader has already been reaped
 def test_lima_cleanup_retains_descendant_permission_failure(monkeypatch):
     from unittest.mock import Mock
+
     from deploy_ops.isolated import _stop_lima
     process = Mock()
     process.poll.return_value = 0
@@ -660,6 +664,7 @@ def test_lima_native_failure_is_safe(setup, monkeypatch, stage, code, expected):
 # Keep provider stderr and arbitrary exception text out of the guest failure protocol
 def test_guest_native_failure_protocol(monkeypatch, capsys):
     import contextlib
+
     from deploy_ops import isolated_guest as guest
     messages = iter([{'packet_digest': 'fixture'}, {'token': TOKEN}])
     monkeypatch.setattr(guest, 'exclusive', contextlib.nullcontext)

@@ -1,15 +1,15 @@
 # src/deploy_ops/receipts.py - Bind typed public outputs to authenticated infrastructure execution.
 
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import hashlib
 import json
-from contextlib import contextmanager
 from pathlib import Path
 
 from .config import Target, fingerprint
 from .errors import Refused
 from .models import CloudRunOutputs, EcsOutputs, InfrastructureEvidence
-
 
 # Qualify receipt extraction against the exact tools installed by the protected workflows
 RECEIPT_TOOLS = {
@@ -41,7 +41,7 @@ def scope(target: Target) -> tuple[str, str, str]:
 
 # Replace the entire native GCS backend before any credentialed initialization
 @contextmanager
-def controlled_backend(directory: Path, policy: dict | None):
+def controlled_backend(directory: Path, policy: dict | None) -> Iterator[list[str]]:
     if not policy or policy["format"] != "gcp-cloud-run-v1":
         yield []
         return

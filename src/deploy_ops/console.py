@@ -1,20 +1,20 @@
 # src/deploy_ops/console.py - Serve an authenticated loopback-only operator interface.
 
 
-import hmac
 from contextlib import asynccontextmanager
+import hmac
+from importlib.resources import files
 import os
+from pathlib import Path
 import secrets
 import threading
-from importlib.resources import files
-from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from .errors import Refused
 from .config import fingerprint
+from .errors import Refused
 
 
 # Bound console input without granting authority through unknown fields
@@ -472,8 +472,8 @@ def create_app(engine, token: str, port: int = 8765) -> FastAPI:
     @app.post("/api/config/{action}", dependencies=[Depends(operator)])
     def configure(action: str, data: Input):
         nonlocal engine
-        from .delivery.engine import Engine
         from .delivery.configuration import add, edit, inspect, patch, read_source, save, source_hash, validate
+        from .delivery.engine import Engine
         if action == 'reconcile':
             from .delivery.configuration import reconcile_save
             if engine.gate.__class__.__name__ != 'LocalGate':
@@ -792,7 +792,7 @@ def create_app(engine, token: str, port: int = 8765) -> FastAPI:
     # Separate cleanup review from execution and uncertain-outcome reconciliation
     @app.post("/api/previews/{release_id}/{action}", dependencies=[Depends(operator)])
     def preview_action(release_id: str, action: str, data: Input):
-        from .delivery.previews import prepare_cleanup, approve_cleanup, execute_cleanup, reconcile_cleanup
+        from .delivery.previews import approve_cleanup, execute_cleanup, prepare_cleanup, reconcile_cleanup
         if action == "prepare-cleanup":
             return prepare_cleanup(engine, release_id)
         if action == "approve-cleanup":
@@ -817,7 +817,7 @@ def create_app(engine, token: str, port: int = 8765) -> FastAPI:
 
 
 # Create or reuse an owner-only token file for the loopback console
-def serve(engine, port: int, token_file: Path):
+def serve(engine, port: int, token_file: Path) -> None:
     """Keep credentials out of browser storage, query strings, and terminal output."""
     import uvicorn
     if not 1024 <= port <= 65535:

@@ -10,8 +10,8 @@ from urllib.parse import urlsplit
 import httpx
 
 from ..errors import Refused
-from .ledger import Ledger
 from .incidents import current_notification
+from .ledger import Ledger
 
 
 # Reserve bounded attempts before sending credentialed notification requests

@@ -4,9 +4,9 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 import stat
 import time
-from pathlib import Path
 
 from ..config import fingerprint
 from ..errors import Refused
@@ -52,7 +52,7 @@ def reviewed(engine, release: dict, name: str) -> dict:
 
 
 # Find the last successful activation rather than the newest created release
-def activation(engine, pointer: Path):
+def activation(engine, pointer: Path) -> dict:
     # Completion event order handles releases created earlier but applied later, without a listing limit
     with engine.ledger.store.connect() as connection:
         rows = connection.execute("SELECT e.sequence,e.detail,r.data FROM release_events e JOIN releases r "

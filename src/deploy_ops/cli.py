@@ -5,11 +5,12 @@ import argparse
 import hashlib
 import json
 import os
+from pathlib import Path
 import secrets
 import shutil
 import sys
 import time
-from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -17,7 +18,7 @@ from .errors import Refused
 
 
 # Expose read, review and mutation commands as separate operator choices
-def parser():
+def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="deploy-ops", description="Deploy infrastructure and applications with explicit authority")
     root.add_argument("--project", type=Path, default=Path("deploy-ops.toml"))
     root.add_argument("--state", type=Path)
@@ -293,7 +294,7 @@ def parser():
 
 
 # Wait only within the requested bound while preserving pending approvals
-def advance(engine, release, wait_seconds):
+def advance(engine, release, wait_seconds) -> dict:
     if not 0 <= wait_seconds <= 3600:
         raise Refused("Wait must be between 0 and 3600 seconds", 422)
     deadline = time.monotonic() + wait_seconds
@@ -314,8 +315,9 @@ def advance(engine, release, wait_seconds):
 
 
 # Serve through the same owned listener for normal and explicitly retained read-only artifact inspection
-def serve_preview(owner, release, component, port, active_target=False):
+def serve_preview(owner, release, component, port, active_target=False) -> dict[str, str]:
     import signal
+
     from .delivery.serving import Sessions
     sessions = Sessions()
     previous = signal.getsignal(signal.SIGTERM)
@@ -339,7 +341,7 @@ def serve_preview(owner, release, component, port, active_target=False):
 
 
 # Route every entry point through the shared deployment owners
-def dispatch(args):
+def dispatch(args) -> Any:
     if args.command == 'captures':
         from .delivery import captures
         state = (args.state or args.project.resolve().parent / '.deploy-ops').resolve()
@@ -354,8 +356,7 @@ def dispatch(args):
         owner = Retained(state)
         return rollouts.inspect(owner, args.release) if args.rollout_action == 'inspect' else rollouts.recovery_status(owner, args.release)
     if args.command == 'artifact':
-        from .delivery import artifacts
-        from .delivery import signatures
+        from .delivery import artifacts, signatures
         if args.artifact_action == 'signature-options':
             return signatures.options()
         if args.artifact_action == 'key-info':
@@ -575,7 +576,13 @@ def dispatch(args):
                                 rollback=args.command == "rollback", receipts=args.receipts)
         return advance(engine, release["id"], 0)
     if args.command == "previews":
-        from .delivery.previews import list_previews, prepare_cleanup, approve_cleanup, execute_cleanup, reconcile_cleanup
+        from .delivery.previews import (
+            approve_cleanup,
+            execute_cleanup,
+            list_previews,
+            prepare_cleanup,
+            reconcile_cleanup,
+        )
         if args.preview_action == "list":
             return list_previews(engine)
         if args.preview_action == "recovery":
@@ -645,7 +652,7 @@ def dispatch(args):
 
 
 # Give automation distinct exits for pending approval and unsuccessful delivery
-def main(argv=None):
+def main(argv=None) -> int | None:
     try:
         args = parser().parse_args(argv)
         result = dispatch(args)

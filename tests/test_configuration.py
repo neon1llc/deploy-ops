@@ -1,14 +1,14 @@
 # tests/test_configuration.py - Preserve authored drafts and reject conflicting configuration saves.
 
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import subprocess
 import sys
 import threading
-from concurrent.futures import ThreadPoolExecutor
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops.cli import dispatch, parser
 from deploy_ops.console import create_app
@@ -27,10 +27,11 @@ def workspace(tmp_path):
 # Field edits preserve authored content and leave unchanged defaults absent
 @pytest.mark.parametrize('change', ['unknown', 'type', 'escape', 'dependency', 'output', 'variable', 'argv'])
 def test_advanced_local_validation_matches_pure_cli_and_api(workspace, monkeypatch, change):
+    from pydantic import ValidationError
     import tomlkit
+
     from deploy_ops.delivery.process import Process
     from deploy_ops.delivery.spec import Workspace
-    from pydantic import ValidationError
     document = tomlkit.parse(workspace.read_text())
     options = document['components']['web']['options']
     if change == 'unknown':
@@ -152,8 +153,9 @@ def test_stale_tab_and_external_editor_cannot_overwrite_configuration(workspace)
 
 # Review explains strict historical gates without changing any release or approval
 def test_save_impact_preserves_historical_contract(workspace):
-    from deploy_ops.delivery.configuration import validate
     from test_delivery import finish
+
+    from deploy_ops.delivery.configuration import validate
     engine = Engine(workspace)
     release = finish(engine, engine.create('development'))
     original = workspace.read_text()
@@ -558,6 +560,7 @@ def test_existing_local_build_and_override_edits(workspace):
 # Keep an absent static destination absent when an unchanged form applies default values
 def test_local_edit_omission_and_explicit_clear(workspace):
     import tomlkit
+
     from deploy_ops.delivery.configuration import edit
     document = tomlkit.parse(workspace.read_text())
     del document['components']['web']['options']['destination']
@@ -615,6 +618,7 @@ def test_optional_base_reset_cli_api_parity(workspace, tmp_path):
 # Environment resets preserve sibling overrides, comments and explicit adapter selection
 def test_local_edit_preserves_target_siblings_and_authored_sources(workspace):
     import tomlkit
+
     from deploy_ops.delivery.configuration import edit
     doc = tomlkit.parse(workspace.read_text())
     doc['components']['web']['targets'] = {'staging': {'adapter': 'static', 'directory': 'custom', 'destination': '${outputs.foundation.path}'}}
@@ -663,8 +667,8 @@ def test_compose_guided_creation_and_inheritance_are_pure(workspace, monkeypatch
 
 # Check actual retained-draft handlers without browser or provider dependencies
 def test_retained_local_field_conflicts():
-    import shutil
     from pathlib import Path
+    import shutil
     node = shutil.which('node')
     if not node:
         pytest.skip('Node is required for the local field UI contract')

@@ -5,9 +5,9 @@ import hashlib
 import html
 import json
 import os
+from pathlib import Path
 import re
 import time
-from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -15,9 +15,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from .. import __version__
 from ..config import fingerprint
 from ..errors import Refused
-from .files import MAX_READ_BYTES as MAX_BYTES, read_regular as read_file
+from .files import MAX_READ_BYTES as MAX_BYTES
+from .files import read_regular as read_file
 from .ledger import Ledger
-
 
 # Bound imported identities and reject fields outside the public inspection contract
 Text = Annotated[str, StringConstraints(min_length=1, max_length=1024, pattern=r'^[^\x00-\x1f\x7f]+$')]
@@ -127,7 +127,7 @@ class Summary(Public):
 
 
 # Reject parent links before looking at a known journal; never traverse arbitrary release paths
-def journal(state: Path, release_id: str, name: str, adapter: str):
+def journal(state: Path, release_id: str, name: str, adapter: str) -> Native | None:
     relative = Path('releases') / release_id / name
     current = state
     for part in relative.parts:
@@ -262,7 +262,7 @@ def inspect(path: Path) -> dict:
 
 
 # Preserve existing output files and keep new portable artifacts private by default
-def write(path: Path, content: str):
+def write(path: Path, content: str) -> None:
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, 'w', encoding='utf-8') as handle:
         handle.write(content)

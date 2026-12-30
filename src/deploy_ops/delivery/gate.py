@@ -13,8 +13,8 @@ from ..errors import Refused
 from ..models import Claim, Completion, Decision, DelegationSpec, Proposal, Resolution, Source
 from ..service import Controller
 from ..store import Store
-from .spec import Workspace
 from .access import binding, check_paths, check_preview, credentials, load_access
+from .spec import Workspace
 
 
 # Keep long target labels bounded without losing their distinguishing suffix
@@ -104,7 +104,7 @@ class LocalGate:
                 "local_target": target}
 
     # Revocation, expiry and edits take effect before each credentialed command
-    def grant(self, target: str):
+    def grant(self, target: str) -> dict | None:
         if target not in self.grants:
             return None
         current = load_access(self.access_file, self.spec.digest)
@@ -115,7 +115,7 @@ class LocalGate:
         return grant
 
     # Reuse the controller's evidence and policy checks locally
-    def submit(self, proposal: Proposal, release: dict):
+    def submit(self, proposal: Proposal, release: dict) -> dict:
         self.context(proposal.target)
         grant = self.grant(proposal.target)
         if grant:
@@ -123,30 +123,30 @@ class LocalGate:
         return self.controller.submit(proposal, self.source(release, release["environment"]))
 
     # Read current authority rather than trusting a saved release status
-    def status(self, request_id: str):
+    def status(self, request_id: str) -> dict:
         return self.controller.get(request_id)
 
     # Bind the local operator's decision to the exact request digest
-    def approve(self, request_id: str, digest: str, decision="approve"):
+    def approve(self, request_id: str, digest: str, decision="approve") -> dict:
         return self.controller.decide(request_id, Decision(digest=digest, decision=decision), "local-operator")
 
     # Consume approval for this release and artifact exactly once
-    def claim(self, request: dict, release: dict, local_input_check=None):
+    def claim(self, request: dict, release: dict, local_input_check=None) -> dict:
         self.grant(request["manifest"]["target"])
         return self.controller.claim(request["id"], Claim(digest=request["digest"],
             artifact_digest=request["manifest"]["artifact_digest"]), self.source(release, release["environment"]), local_input_check)
 
     # Recheck the lease before continued local execution
-    def heartbeat(self, lease):
+    def heartbeat(self, lease) -> dict:
         self.grant(self.status(lease["request_id"])["manifest"]["target"])
         return self.controller.heartbeat(lease["request_id"], lease["token"])
 
     # Report the observed outcome through the shared state machine
-    def complete(self, lease, outcome):
+    def complete(self, lease, outcome) -> dict:
         return self.controller.complete(lease["request_id"], lease["token"], Completion(outcome=outcome))
 
     # Restrict local grants to declared local environments
-    def delegate(self, environment: str, hours: int, uses: int):
+    def delegate(self, environment: str, hours: int, uses: int) -> list[dict]:
         if environment not in self.spec.environments or self.spec.environments[environment].provider != "local":
             raise Refused("Local delegation is limited to registered local environments", 403)
         return [self.controller.delegate(DelegationSpec(
@@ -154,7 +154,7 @@ class LocalGate:
             for name in self.spec.components]
 
     # Record operator inspection without replaying the deployment
-    def recover(self, request_id, note):
+    def recover(self, request_id, note) -> dict:
         return self.controller.resolve(request_id, Resolution(outcome="failed", note=note), "local-operator")
 
     # Keep local delivery independent of cloud credentials
@@ -183,34 +183,34 @@ class RemoteGate:
         return self.client.call("GET", f"/v1/targets/{target}/receipts/{receipt_id}")
 
     # Submit evidence without embedding execution credentials
-    def submit(self, proposal: Proposal, release: dict):
+    def submit(self, proposal: Proposal, release: dict) -> dict:
         return self.client.call("POST", "/v1/requests", proposal.model_dump())
 
     # Read the controller's current request state
-    def status(self, request_id: str):
+    def status(self, request_id: str) -> dict:
         return self.client.call("GET", f"/v1/requests/{request_id}")
 
     # Use operator authentication only for the review decision
-    def approve(self, request_id: str, digest: str, decision="approve"):
+    def approve(self, request_id: str, digest: str, decision="approve") -> dict:
         return self.client.call("POST", f"/v1/admin/requests/{request_id}/decision",
                                 {"digest": digest, "decision": decision}, operator=True)
 
     # Exchange matching request and artifact digests for an execution lease
-    def claim(self, request: dict, release: dict):
+    def claim(self, request: dict, release: dict) -> dict:
         return self.client.call("POST", f"/v1/requests/{request['id']}/claim", {
             "digest": request["digest"], "artifact_digest": request["manifest"]["artifact_digest"]})
 
     # Revalidate the specific lease during execution
-    def heartbeat(self, lease):
+    def heartbeat(self, lease) -> dict:
         return self.client.call("POST", f"/v1/executions/{lease['request_id']}/heartbeat", execution_token=lease["token"])
 
     # Report completion with the execution credential
-    def complete(self, lease, outcome):
+    def complete(self, lease, outcome) -> dict:
         return self.client.call("POST", f"/v1/executions/{lease['request_id']}/complete", {"outcome": outcome},
                                 execution_token=lease["token"])
 
     # Require operator authentication for reconciliation
-    def recover(self, request_id, note):
+    def recover(self, request_id, note) -> dict:
         return self.client.call("POST", f"/v1/admin/requests/{request_id}/resolve", {"outcome": "failed", "note": note},
                                 operator=True)
 

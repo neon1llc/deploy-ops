@@ -3,16 +3,16 @@
 
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
 
-import httpx
-import pytest
 from fastapi.testclient import TestClient
+import httpx
 from pydantic import ValidationError
+import pytest
 
 from deploy_ops.console import create_app
 from deploy_ops.delivery.demo import finish, run
@@ -811,6 +811,7 @@ def test_operator_unregistered_mode_and_invalid_body(engine, monkeypatch):
 # Serve only an immutable reviewed revision and stop process-owned listeners independently
 def test_static_serving_owned_lifecycle(engine):
     import socket
+
     from deploy_ops.delivery.serving import Sessions
     release = finish(engine, engine.create('development'))
     serving = Sessions(8765)
@@ -885,9 +886,10 @@ def test_console_static_serving_shutdown_and_auth(engine):
 # A component timeout cannot expand the exact authority admitted by the real controller
 def test_release_timing_projects_short_lease_and_lost_contact(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
+
     from deploy_ops.console import create_app
-    from deploy_ops.delivery.operator import Operator
     from deploy_ops.delivery.adapters import local
+    from deploy_ops.delivery.operator import Operator
     path = create(tmp_path / 'timed-workspace')
     engine = Engine(path)
     controller = engine.gate.controller

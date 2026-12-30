@@ -2,16 +2,15 @@
 
 
 import json
+from pathlib import Path
 import re
 import time
-from pathlib import Path
 
 from ...client import file_digest, private_json
 from ...config import fingerprint
 from ...errors import Refused
 from ..files import inside
 from .base import Context, need
-
 
 # Keep remote state and executable template features explicit
 READY = {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}

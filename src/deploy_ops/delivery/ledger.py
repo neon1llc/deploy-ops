@@ -3,15 +3,15 @@
 
 from __future__ import annotations
 
-import hashlib
 import base64
+import hashlib
 import json
 import os
-import time
+from pathlib import Path
 import socket
 import sqlite3
+import time
 import uuid
-from pathlib import Path
 
 from ..config import canonical
 from ..errors import Refused
@@ -100,7 +100,7 @@ class Ledger:
 
 
     # Merge only cache metadata into the current release without replacing primary state or outputs
-    def cache_observation(self, release_id: str, observations: dict, *, record_event: bool = False):
+    def cache_observation(self, release_id: str, observations: dict, *, record_event: bool = False) -> None:
         with self.store.transaction() as connection:
             row = connection.execute('SELECT data FROM releases WHERE id=?', (release_id,)).fetchone()
             if row is None:
@@ -132,7 +132,7 @@ class Ledger:
 
 
     # Give standalone delivery events their own transaction
-    def event(self, release_id: str, name: str, detail: dict):
+    def event(self, release_id: str, name: str, detail: dict) -> None:
         with self.store.transaction() as connection:
             self._event(connection, release_id, name, detail)
 
@@ -235,7 +235,7 @@ class Ledger:
 
 
     # Bind a real local controller claim to this exact admitted operation, never to a readback lock
-    def worker_binding(self, scope, release_id):
+    def worker_binding(self, scope, release_id) -> dict:
         owned = self._held.get(scope)
         if not owned or owned[0] != release_id or not owned[1]:
             raise Refused("A local claim requires its admitted worker ownership")
@@ -243,7 +243,7 @@ class Ledger:
 
 
     # Derive recovery capability without changing a lock, record or controller decision
-    def worker_status(self, scope: str, release_id: str, kind: str = "worker"):
+    def worker_status(self, scope: str, release_id: str, kind: str = "worker") -> dict:
         try:
             with self.store.connect() as connection:
                 return self._worker_status(connection, scope, release_id, kind)
@@ -344,7 +344,7 @@ class Ledger:
 
 
     # Allow one writer to own a target scope
-    def lock(self, scope: str, release_id: str, kind: str | None = None):
+    def lock(self, scope: str, release_id: str, kind: str | None = None) -> None:
         detail = None
         with self.store.transaction() as connection:
             try:
@@ -358,7 +358,7 @@ class Ledger:
 
 
     # Mark an effect-capable operation only after its semantic admission succeeds
-    def start_worker(self, scope, release_id, kind):
+    def start_worker(self, scope, release_id, kind) -> None:
         if self._held.get(scope) != (release_id, None, None):
             raise Refused("Worker admission requires this operation's held local lock")
         with self.store.transaction() as connection:
@@ -371,7 +371,7 @@ class Ledger:
 
 
     # Require observed worker death before replacing ownership
-    def recovery_lock(self, scope: str, release_id: str, kind: str = "worker"):
+    def recovery_lock(self, scope: str, release_id: str, kind: str = "worker") -> None:
         """Replace only an observed dead worker's lock, atomically with acquiring recovery ownership."""
         detail = None
         with self.store.transaction() as connection:
@@ -402,7 +402,7 @@ class Ledger:
 
 
     # Remove only this process's ownership and retain a stop fact in the same transaction
-    def unlock(self, scope: str, release_id: str):
+    def unlock(self, scope: str, release_id: str) -> None:
         owned = self._held.get(scope)
         if not owned or owned[0] != release_id:
             return

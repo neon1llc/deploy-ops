@@ -1,9 +1,9 @@
 # src/deploy_ops/delivery/scaffold.py - Copy a complete starter without replacing existing work.
 
 
-import shutil
 from importlib.resources import files
 from pathlib import Path
+import shutil
 
 from ..errors import Refused
 

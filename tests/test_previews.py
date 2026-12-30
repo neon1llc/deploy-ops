@@ -9,8 +9,14 @@ import pytest
 from deploy_ops.config import fingerprint
 from deploy_ops.delivery.demo import finish
 from deploy_ops.delivery.engine import Engine
-from deploy_ops.delivery.previews import (approve_cleanup, execute_cleanup, list_previews,
-                                          namespace, prepare_cleanup, reconcile_cleanup)
+from deploy_ops.delivery.previews import (
+    approve_cleanup,
+    execute_cleanup,
+    list_previews,
+    namespace,
+    prepare_cleanup,
+    reconcile_cleanup,
+)
 from deploy_ops.delivery.scaffold import create
 from deploy_ops.delivery.spec import load
 from deploy_ops.errors import Refused
@@ -212,6 +218,7 @@ def test_cleanup_artifact_tampering_and_namespace_swap_refused(preview_engine):
 def test_active_cleanup_cannot_be_reconciled_or_claimed_twice(preview_engine, monkeypatch):
     import concurrent.futures
     import threading
+
     from deploy_ops.delivery import previews
     engine = preview_engine
     release = deploy(engine)
@@ -269,6 +276,7 @@ def test_missing_namespace_is_not_implicit_cleanup_success(preview_engine, monke
 def test_live_deployment_recovery_cannot_enable_cleanup(preview_engine, monkeypatch):
     import concurrent.futures
     import threading
+
     from deploy_ops.delivery.adapters import local
     engine = preview_engine
     release = engine.advance(engine.create('development', preview_owner='ops')['id'])
@@ -348,6 +356,7 @@ def test_unattributed_legacy_lock_blocks_recovery(preview_engine):
 # Authenticated UI and CLI cleanup must use the same approval state
 def test_cli_and_console_share_preview_contract(preview_engine):
     from fastapi.testclient import TestClient
+
     from deploy_ops.cli import dispatch, parser
     from deploy_ops.console import create_app
     engine = preview_engine
@@ -401,6 +410,7 @@ def test_outstanding_cleanup_blocks_workspace_save(preview_engine, monkeypatch, 
 # Optional cleanup read failure preserves authenticated retained deployment evidence
 def test_cleanup_read_failure_keeps_release_detail(preview_engine, monkeypatch):
     from fastapi.testclient import TestClient
+
     from deploy_ops.console import create_app
     engine = preview_engine
     release = finish(engine, engine.create('development', preview_owner='ops'))
@@ -426,6 +436,7 @@ def test_cleanup_read_failure_keeps_release_detail(preview_engine, monkeypatch):
 # Cleanup review preserves serving until actual retirement; clock expiry refuses only new reads
 def test_serving_preview_cleanup_and_expiry(preview_engine, monkeypatch):
     import httpx
+
     from deploy_ops.delivery.serving import Sessions
     engine = preview_engine
     release = deploy(engine)

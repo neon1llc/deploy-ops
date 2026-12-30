@@ -4,11 +4,11 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import time
 import uuid
-from pathlib import Path
 
 from .. import __version__
 from ..client import file_digest, private_json
@@ -181,7 +181,7 @@ class Engine:
 
 
     # Expose the dependency graph without executing source or provider commands
-    def describe(self, environment: str, component: str | None = None, with_dependencies: bool = True):
+    def describe(self, environment: str, component: str | None = None, with_dependencies: bool = True) -> dict:
         """Inspect the graph without running repository code, builds, or cloud commands."""
         if environment not in self.spec.environments:
             raise Refused("Unknown environment", 422)
@@ -818,7 +818,7 @@ class Engine:
 
 
     # Require the exact request currently shown for this component
-    def approve(self, release_id: str, component: str, digest: str):
+    def approve(self, release_id: str, component: str, digest: str) -> dict:
         node = self.ledger.get(release_id)["nodes"].get(component, {})
         if node.get("status") != "waiting" or node.get("request_digest") != digest:
             raise Refused("Review the current pending request and its exact digest")
@@ -839,7 +839,7 @@ class Engine:
 
 
     # Withdraw unclaimed approval while preserving running-operation uncertainty
-    def cancel(self, release_id: str):
+    def cancel(self, release_id: str) -> dict:
         release = self.ledger.get(release_id)
         if release["status"] in ("uncertain", "succeeded", "failed", "cancelled"):
             raise Refused("This release is already finished or needs reconciliation")
@@ -859,7 +859,7 @@ class Engine:
 
 
     # Expose only recovery supported by this operation owner and observed local worker evidence
-    def recovery_status(self, release: dict):
+    def recovery_status(self, release: dict) -> dict:
         result = {"release_id": release['id'], "available": False, "worker": "unavailable"}
         if release['status'] not in {'running', 'uncertain', 'cancel_requested'}:
             return {**result, "reason": "Recovery requires an interrupted release; retained inspection remains available."}
@@ -871,7 +871,7 @@ class Engine:
 
 
     # Acquire recovery ownership before resolving interrupted release state
-    def recover(self, release_id: str, note: str):
+    def recover(self, release_id: str, note: str) -> dict:
         """Release a locked target only after the operator has inspected its actual state."""
         if not isinstance(note, str) or not 10 <= len(note.strip()) <= 500:
             raise Refused("Recovery needs an inspection note of 10 to 500 characters", 422)

@@ -3,11 +3,11 @@
 
 import hashlib
 import json
-import subprocess
 from pathlib import Path
+import subprocess
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops.cli import main
 from deploy_ops.console import create_app

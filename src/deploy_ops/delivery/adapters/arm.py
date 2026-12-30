@@ -3,15 +3,14 @@
 
 # Native Azure commands own provider behavior while the shared engine owns approvals
 import json
-import re
 from pathlib import Path
+import re
 
 from ...client import file_digest, private_json
 from ...config import fingerprint
 from ...errors import Refused
 from ..files import inside
 from .base import Context, need
-
 
 # Keep the first native route inside one existing resource group without access mutations
 UUID = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")

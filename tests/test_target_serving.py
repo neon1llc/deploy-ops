@@ -4,9 +4,9 @@
 import json
 from pathlib import Path
 
+from fastapi.testclient import TestClient
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
 from deploy_ops.console import create_app
 from deploy_ops.delivery.demo import finish

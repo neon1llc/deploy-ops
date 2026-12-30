@@ -4,8 +4,8 @@
 import json
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops.api import create_app
 from deploy_ops.config import Settings, Target
@@ -325,6 +325,7 @@ def test_wrong_receipt_consumer_or_reference_is_refused(setup, change):
 @pytest.mark.parametrize("expired_completion", [False, True])
 def test_trusted_runner_extracts_receipt_after_successful_apply(setup, tmp_path, monkeypatch, expired_completion):
     import subprocess
+
     from deploy_ops import runner
     from deploy_ops.client import file_digest
     controller, _, clock = setup

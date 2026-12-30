@@ -5,11 +5,11 @@ from copy import deepcopy
 import pytest
 
 from deploy_ops.config import fingerprint
+from deploy_ops.delivery.adapters import cloudformation as cfn
 from deploy_ops.errors import Refused
 from deploy_ops.models import Claim, Decision
 from deploy_ops.plans import normalize
 from deploy_ops.policy import hard_denial
-from deploy_ops.delivery.adapters import cloudformation as cfn
 
 
 # Import/move annotation cannot erase an independent native update or replacement.
@@ -165,6 +165,7 @@ def test_snapshot_grant_does_not_widen_existing_authority():
 @pytest.mark.parametrize('adapter', ['cloudformation', 'cdk'])
 def test_engine_legacy_destroy_refuses_before_claim(tmp_path, adapter):
     from types import SimpleNamespace
+
     from deploy_ops.delivery.engine import Engine
     release = {'id': 'old-release', 'nodes': {'infrastructure': {}}}
     envelope = {'adapter': adapter, 'prepared': {'operation': 'destroy'}}

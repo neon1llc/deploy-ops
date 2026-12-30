@@ -17,7 +17,7 @@ class Retained:
 
 
     # Preserve existing preview ownership and exact original absolute target semantics
-    def deployment_root(self, release):
+    def deployment_root(self, release) -> Path:
         return Engine.deployment_root(self, release)
 
 

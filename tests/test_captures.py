@@ -3,8 +3,8 @@
 
 import threading
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops import cli
 from deploy_ops.client import private_json
@@ -174,6 +174,7 @@ def test_capture_history_pages_use_the_shared_bounds(engine):
 # Private restore preserves the readable marker while explicitly omitting unregistered partial source trees
 def test_partial_capture_marker_backup_and_read_only_restore(engine):
     from pathlib import Path
+
     from deploy_ops.delivery import backup
     source = engine.path.parent / 'application'
     (source / 'unsupported-link').symlink_to(source / 'index.html')

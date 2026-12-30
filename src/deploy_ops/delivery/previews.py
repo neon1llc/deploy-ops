@@ -4,21 +4,21 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import time
 import uuid
-from pathlib import Path
 
 from .. import __version__
 from ..client import private_json
 from ..config import fingerprint
 from ..errors import Refused
-from .configuration import boundary
 from ..models import Proposal
+from .configuration import boundary
+from .files import inventory_tree
 from .gate import LocalGate, target_name
 from .observation import checked_path, read_regular, reviewed, tree_digest
-from .files import inventory_tree
 
 
 # Match the retained ownership record's exact serialized bytes
@@ -27,7 +27,7 @@ def _bytes(value):
 
 
 # Limit previews to an isolated local graph with explicit retention
-def validate_creation(engine, graph, owner, hours, retain, with_dependencies):
+def validate_creation(engine, graph, owner, hours, retain, with_dependencies) -> dict:
     if not isinstance(engine.gate, LocalGate) or not with_dependencies:
         raise Refused("Static previews require local mode and their complete dependency graph", 422)
     if not isinstance(owner, str) or not owner.strip() or len(owner) > 200:
@@ -50,7 +50,7 @@ def validate_creation(engine, graph, owner, hours, retain, with_dependencies):
 
 
 # Create ownership evidence before any preview deployment writes
-def initialize(engine, release):
+def initialize(engine, release) -> None:
     metadata = release["preview"]
     metadata.update(id=release["id"], environment=release["environment"], config_digest=release["config_digest"],
                     source_digest=release["source_digest"])
@@ -64,7 +64,7 @@ def initialize(engine, release):
 
 
 # Verify the marker before trusting the preview directory
-def namespace(engine, release):
+def namespace(engine, release) -> Path:
     metadata = release.get("preview")
     if not metadata or metadata.get("id") != release["id"] or metadata.get("config_digest") != release["config_digest"]:
         raise Refused("This release does not own an isolated preview")
@@ -75,14 +75,14 @@ def namespace(engine, release):
 
 
 # Prevent expired or retiring previews from accepting more deployment work
-def active(engine, release):
+def active(engine, release) -> None:
     namespace(engine, release)
     if release.get("preview_retiring") or int(time.time()) >= release["preview"]["expires_at"]:
         raise Refused("This preview is expired or retiring. Create a fresh isolated preview")
 
 
 # Expose expiry and cleanup state without automatically deleting anything
-def list_previews(engine):
+def list_previews(engine) -> list[dict]:
     with engine.ledger.store.connect() as connection:
         releases = [json.loads(row[0]) for row in connection.execute("SELECT data FROM releases ORDER BY rowid DESC")]
     return [{"release_id": release["id"], "deployment_status": release["status"], **release["preview"],
@@ -98,7 +98,7 @@ def _scan(root):
 
 
 # Separate unchanged generated files from retained or unrecognized data
-def inventory(engine, release):
+def inventory(engine, release) -> dict:
     root = namespace(engine, release)
     actual = _scan(root)
     expected = {".ownership.json": hashlib.sha256(_bytes(release["preview"])).hexdigest()}
@@ -170,7 +170,7 @@ def _eligible(engine, release):
 
 
 # Freeze the exact deletion inventory under a fresh manual approval
-def prepare_cleanup(engine, release_id):
+def prepare_cleanup(engine, release_id) -> dict:
     scope = "release:" + release_id
     engine.ledger.lock(scope, release_id)
     try:
@@ -205,7 +205,7 @@ def prepare_cleanup(engine, release_id):
 
 
 # Approve only the cleanup request currently shown to the operator
-def approve_cleanup(engine, release_id, digest):
+def approve_cleanup(engine, release_id, digest) -> dict:
     release = engine.ledger.get(release_id)
     _eligible(engine, release)
     cleanup = release.get("cleanup", {})
@@ -254,7 +254,7 @@ def _rmdir(root, relative):
 
 
 # Revalidate the inventory and retain partial progress on uncertainty
-def execute_cleanup(engine, release_id):
+def execute_cleanup(engine, release_id) -> dict:
     scope = "release:" + release_id
     engine.ledger.lock(scope, release_id)
     try:
@@ -313,7 +313,7 @@ def execute_cleanup(engine, release_id):
 
 
 # Explain cleanup recovery through its own admission evidence, independently of deployment or readback
-def recovery_status(engine, release):
+def recovery_status(engine, release) -> dict:
     result = {'release_id': release['id'], 'cleanup_id': release.get('cleanup', {}).get('id'),
               'available': False, 'worker': 'unavailable'}
     try:
@@ -329,7 +329,7 @@ def recovery_status(engine, release):
 
 
 # Inspect interrupted cleanup before preparing another deletion plan
-def reconcile_cleanup(engine, release_id, note, confirm_removed=False):
+def reconcile_cleanup(engine, release_id, note, confirm_removed=False) -> dict:
     if not isinstance(note, str) or not 10 <= len(note.strip()) <= 500:
         raise Refused("Record an inspection note of 10 to 500 characters", 422)
     available = recovery_status(engine, engine.ledger.get(release_id))

@@ -3,15 +3,16 @@
 
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 
+from fastapi.testclient import TestClient
 import httpx
 import pytest
 import tomlkit
-from fastapi.testclient import TestClient
 
+from deploy_ops.console import create_app
 from deploy_ops.delivery import rollouts
 from deploy_ops.delivery.demo import finish
 from deploy_ops.delivery.engine import Engine
@@ -19,7 +20,6 @@ from deploy_ops.delivery.retained import Retained
 from deploy_ops.delivery.scaffold import create
 from deploy_ops.delivery.serving import Sessions
 from deploy_ops.errors import Refused
-from deploy_ops.console import create_app
 
 
 # Use an independent app so candidate staging does not invent infrastructure dependencies

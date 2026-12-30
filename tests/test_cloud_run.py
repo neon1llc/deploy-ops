@@ -5,10 +5,10 @@ import copy
 import json
 from types import SimpleNamespace
 
+from cloud_run_fixture import CloudRunFixture
 import httpx
 import pytest
 
-from cloud_run_fixture import CloudRunFixture
 from deploy_ops.delivery.adapters import cloud, cloud_run
 from deploy_ops.delivery.adapters.base import Context
 from deploy_ops.delivery.spec import Component

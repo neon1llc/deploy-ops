@@ -47,6 +47,7 @@ def test_neutral_caller_contract_preserves_legacy_requests(system, proposal, sou
     {'schema_version': 1, 'caller': {'label': 'new'}}])
 def test_caller_contract_refuses_mixed_metadata(proposal, change):
     from pydantic import ValidationError
+
     from deploy_ops.models import Proposal
     with pytest.raises(ValidationError):
         Proposal.model_validate({**proposal.model_dump(), **change})

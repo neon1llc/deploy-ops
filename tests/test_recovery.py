@@ -7,8 +7,8 @@ import subprocess
 import sys
 import time
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from deploy_ops.cli import dispatch, parser
 from deploy_ops.console import create_app
@@ -195,6 +195,7 @@ engine.recover(sys.argv[2], 'Inspected original target after stopped local super
 @pytest.mark.skipif(os.name != 'posix', reason='POSIX command group observation')
 def test_orphaned_command_blocks_recovery(tmp_path):
     import signal
+
     import tomlkit
     path = create(tmp_path / 'workspace')
     document = tomlkit.parse(path.read_text())
