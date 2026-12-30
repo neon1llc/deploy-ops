@@ -1,6 +1,24 @@
 # DeployOps
 
-**0.15.1 · local developer preview, not production-supported · by neon1 LLC**
+**Archived December 29, 2026 · last release 0.15.1, a local developer preview · by neon1 LLC**
+
+> **This repository is archived and gets no more changes, including security fixes.** The code stays public under [Apache-2.0](LICENSE).
+>
+> **Why:** neon1 deploys its own systems with GitHub Actions, Terraform, and a short script. DeployOps never took over that job, and keeping a second deploy tool current wasn't worth the work.
+>
+> **What still holds up**, checked before archiving against local containers and a local stand-in for AWS, not a live account:
+>
+> - An approval covers one exact artifact. A source changed after approval was refused, and so was a used approval.
+> - The demo and Docker Compose releases ran end to end.
+> - Two ideas are worth copying: refusing Terraform plans that run provisioner commands, and keeping one record per release.
+>
+> **Known faults, not fixed:**
+>
+> - A Terraform release fails when the provider files pass 100 MB, as the AWS provider's do, because they're counted as source.
+> - Terraform and Docker Compose releases have no rollback command.
+> - On a machine with no readable MAC address, recovery of interrupted work is blocked, and 10 of the 1,027 tests fail.
+>
+> The rest of this page describes 0.15.1 as it was released.
 
 DeployOps deploys infrastructure and applications from separate repositories. You pick an environment, review the exact changes, and track the result through one CLI, a local browser console, and an audit history. Each approval covers one exact artifact, so a changed artifact or workspace can't reuse it.
 

@@ -4,6 +4,8 @@ DeployOps releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0
 
 ## Unreleased
 
+The repository is archived with these changes on `main` and no further release. The README says why, what still holds up, and what is broken.
+
 ### Added
 - CI runs the checks, tests, and demo on Linux and macOS, and installs the built wheel with pipx to run the demo from it. On macOS runners the test step doesn't fail the job, because a few timing-dependent tests fail there intermittently.
 - Dependabot proposes updates for the workflow actions, the Python pins, and the CDK example monthly.

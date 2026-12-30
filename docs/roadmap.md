@@ -1,5 +1,7 @@
 # Roadmap
 
+**Closed on December 29, 2026.** The repository is archived, so none of this is planned. It stays as a record.
+
 Goal: configurable infrastructure and application deployment across repositories, environments, clouds, and local targets, with authorization, notifications, and audit inside the delivery lifecycle.
 
 | Phase | Complete outcome | Acceptance evidence |

@@ -1,5 +1,7 @@
 # Security
 
+**This repository is archived, and nothing here will be patched.** See the [README](README.md).
+
 DeployOps is a local developer preview, not production-supported. It has had no independent security audit, and its cloud paths are only partly live-checked. See the [support matrix](docs/support-matrix.md).
 
 Keep account-owner credentials and untrusted caller control out of the controller, policy files, deployment workflow, runner host, and operator token. Trusted local qualification can use explicit native credential references under an expiring operator grant. That doesn't reduce the source identity's provider permissions, so administrator keys stay administrator keys. See [local cloud access](docs/local-cloud-access.md).
@@ -30,6 +32,6 @@ Slack approval identity is checked by workspace, app, and configured member mapp
 
 ## Reporting and response
 
-Report a suspected issue privately with GitHub's "Report a vulnerability" button on this repository, or email <security@neon1.tech>. Don't open a public issue. neon1 replies within a few days. Include the version, affected path, reproduction, and expected boundary, and leave out live credentials.
+The code gets no more fixes. If you run a copy and find an issue that others should know about, email <security@neon1.tech>. neon1 replies within a few days. Include the version, affected path, reproduction, and expected boundary, and leave out live credentials.
 
 If you suspect a compromise, stop affected workers, revoke grants, remove provider trust where appropriate, and inspect CloudTrail or the provider's audit system before replaying a release. Provider-side cleanup needs its own authorization.
